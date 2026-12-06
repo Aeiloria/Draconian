@@ -56,8 +56,12 @@ export function createDragonTextures(
   bCtx.fillStyle = '#222222';
   bCtx.fillRect(0, 0, size, size);
 
-  if (family === 'gem') {
-    // Faceted crystalline Voronoi-inspired shards
+  const isCrystalline = family === 'gem' || visual.isGemFloating;
+  const isNinefold = visual.hornStyle === 'ninefold-crown';
+  const isMetallicPlate = family === 'metallic' || (family === 'legendary' && !isCrystalline);
+
+  if (isCrystalline) {
+    // Faceted crystalline Voronoi-inspired shards (Gem Dragons + Fyrnanth)
     const cols = 6;
     const rows = 6;
     const cellW = size / cols;
@@ -126,11 +130,12 @@ export function createDragonTextures(
       }
     }
   } else {
-    // Overlapping dragon scales (Chromatic diamond-ridged or Metallic imbricated plate)
-    const rows = family === 'metallic' ? 8 : 10;
-    const cols = family === 'metallic' ? 7 : 8;
+    // Overlapping dragon scales (Chromatic diamond-ridged, Metallic plate, or Ninefold cosmic shimmer)
+    const rows = isMetallicPlate ? 8 : 10;
+    const cols = isMetallicPlate ? 7 : 8;
     const stepX = size / cols;
     const stepY = size / rows;
+    const ninefoldPalette = ['#38bdf8', '#d97706', '#a855f7', '#34d399', '#ef4444', '#facc15'];
 
     for (let r = -1; r <= rows + 1; r++) {
       const offsetX = (r % 2) * (stepX * 0.5);
@@ -143,7 +148,7 @@ export function createDragonTextures(
         // Draw scale silhouette
         aCtx.beginPath();
         bCtx.beginPath();
-        if (family === 'metallic') {
+        if (isMetallicPlate) {
           // Forged rounded shield plate scale
           aCtx.moveTo(cx, cy - h);
           aCtx.quadraticCurveTo(cx + w, cy - h * 0.3, cx + w * 0.85, cy + h * 0.55);
@@ -170,21 +175,32 @@ export function createDragonTextures(
         }
 
         const grad = aCtx.createLinearGradient(cx, cy - h, cx, cy + h);
-        grad.addColorStop(0, secondaryHex);
-        grad.addColorStop(0.45, primaryHex);
-        grad.addColorStop(0.88, highlightHex);
-        grad.addColorStop(1, secondaryHex);
+        if (isNinefold) {
+          const accent = new THREE.Color(ninefoldPalette[Math.abs(r * 3 + c * 5) % ninefoldPalette.length]);
+          const blendedMid = primary.clone().lerp(accent, 0.32);
+          const blendedEdge = highlight.clone().lerp(accent, 0.45);
+          grad.addColorStop(0, secondaryHex);
+          grad.addColorStop(0.48, `#${blendedMid.getHexString()}`);
+          grad.addColorStop(0.86, `#${blendedEdge.getHexString()}`);
+          grad.addColorStop(1, secondaryHex);
+        } else {
+          grad.addColorStop(0, secondaryHex);
+          grad.addColorStop(0.45, primaryHex);
+          grad.addColorStop(0.88, highlightHex);
+          grad.addColorStop(1, secondaryHex);
+        }
         aCtx.fillStyle = grad;
         aCtx.fill();
         aCtx.strokeStyle = 'rgba(0,0,0,0.45)';
         aCtx.lineWidth = 1.6;
         aCtx.stroke();
 
-        // Central keel ridge for chromatic or brushed glint for metallic
+        // Central keel ridge for chromatic or brushed glint for metallic/ninefold
         aCtx.beginPath();
         aCtx.moveTo(cx, cy - h * 0.55);
         aCtx.lineTo(cx, cy + h * 0.85);
-        aCtx.strokeStyle = family === 'metallic' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)';
+        aCtx.strokeStyle =
+          isMetallicPlate ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.12)';
         aCtx.lineWidth = 1.2;
         aCtx.stroke();
 

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomDock } from './components/BottomDock';
-import { StatBlockDrawer } from './components/StatBlockDrawer';
+import { StatBlockDrawer, type SheetTab } from './components/StatBlockDrawer';
 import { TopBar, type FamilyFilter } from './components/TopBar';
 import { DRAGONS, type DragonSpec } from './data/dragons';
 import { getDragonCompendium } from './data/dragonCompendium';
+import {
+  getDragonFieldInteractions,
+  POSITIVE_MOODS,
+  type DragonFieldInteraction,
+  type DragonMood,
+} from './data/dragonInteractions';
 import {
   DragonStage,
   type CameraPresetId,
@@ -32,6 +38,12 @@ export default function App() {
     screenX: 0,
     screenY: 0,
   });
+  const [dragonMood, setDragonMood] = useState<DragonMood>('Neutral');
+  const [activeInteractionId, setActiveInteractionId] = useState<string | null>(null);
+  const [activeReaction, setActiveReaction] = useState<DragonFieldInteraction | null>(null);
+  const [drawerTabRequest, setDrawerTabRequest] = useState<{ tab: SheetTab; seq: number } | null>(
+    null,
+  );
 
   const filteredDragons = useMemo(() => {
     if (familyFilter === 'all') return DRAGONS;
@@ -80,9 +92,12 @@ export default function App() {
     };
   }, []);
 
-  // Update active 3D dragon whenever selection changes
+  // Update active 3D dragon and reset behavioral mood/reaction whenever selection changes
   useEffect(() => {
     stageRef.current?.setDragon(selectedDragon);
+    setDragonMood('Neutral');
+    setActiveInteractionId(null);
+    setActiveReaction(null);
   }, [selectedDragon]);
 
   // Sync interactive stage controls
@@ -125,6 +140,28 @@ export default function App() {
     }
   }, []);
 
+  const fieldInteractions = useMemo(
+    () => getDragonFieldInteractions(selectedDragon.id),
+    [selectedDragon.id],
+  );
+
+  const handleTriggerFieldInteraction = useCallback((interaction: DragonFieldInteraction) => {
+    setDragonMood(interaction.mood);
+    setActiveInteractionId(interaction.id);
+    setActiveReaction(interaction);
+    stageRef.current?.triggerFieldInteraction(interaction);
+  }, []);
+
+  const handleOpenFieldGuide = useCallback(() => {
+    setStatBlockOpen(true);
+    setDrawerTabRequest((prev) => ({ tab: 'guide', seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
+  const handleOpenWorkspace = useCallback(() => {
+    setStatBlockOpen(true);
+    setDrawerTabRequest((prev) => ({ tab: 'workspace', seq: (prev?.seq ?? 0) + 1 }));
+  }, []);
+
   const handleStepDragon = useCallback(
     (dir: -1 | 1) => {
       const idx = filteredDragons.findIndex((d) => d.id === selectedDragon.id);
@@ -145,6 +182,12 @@ export default function App() {
         handleStepDragon(1);
       } else if (e.key === 'ArrowLeft') {
         handleStepDragon(-1);
+      } else if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+        const idx = Number(e.key) - 1;
+        const target = fieldInteractions[idx];
+        if (target) {
+          handleTriggerFieldInteraction(target);
+        }
       } else if (e.key === 's' || e.key === 'S') {
         setStatBlockOpen((prev) => !prev);
       } else if (e.key === 'b' || e.key === 'B') {
@@ -155,8 +198,12 @@ export default function App() {
         handleToggleRest();
       } else if (e.key === 'h' || e.key === 'H') {
         setDockCollapsed((prev) => !prev);
-      } else if (e.key === 'Escape' && statBlockOpen) {
-        setStatBlockOpen(false);
+      } else if (e.key === 'Escape') {
+        if (statBlockOpen) {
+          setStatBlockOpen(false);
+        } else if (activeReaction) {
+          setActiveReaction(null);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -166,15 +213,20 @@ export default function App() {
     handleTriggerBreath,
     handleTriggerSignaturePower,
     handleToggleRest,
+    handleTriggerFieldInteraction,
+    fieldInteractions,
     statBlockOpen,
+    activeReaction,
   ]);
 
-  const familyTitle =
-    selectedDragon.family === 'chromatic'
-      ? 'Chromatic'
-      : selectedDragon.family === 'metallic'
-        ? 'Metallic'
-        : 'Gem';
+  const familyKicker =
+    selectedDragon.family === 'legendary'
+      ? selectedDragon.epicTitle || 'Legendary Dragon'
+      : selectedDragon.family === 'chromatic'
+        ? 'Chromatic True Dragon'
+        : selectedDragon.family === 'metallic'
+          ? 'Metallic True Dragon'
+          : 'Gem True Dragon';
 
   const currentIndex = filteredDragons.findIndex((d) => d.id === selectedDragon.id) + 1;
   const activeCompendium = useMemo(
@@ -201,8 +253,8 @@ export default function App() {
             {selectedDragon.name}
           </h2>
           <p className="mt-2 max-w-md text-sm text-[#a6a197]">
-            WebGL rendering is currently unavailable or suspended. You can still inspect all 15
-            primary dragon stat blocks using the Stat Block sheet.
+            WebGL rendering is currently unavailable or suspended. You can still inspect all 18
+            dragon stat blocks using the Stat Block sheet.
           </p>
         </div>
       )}
@@ -213,6 +265,7 @@ export default function App() {
         onFilterChange={setFamilyFilter}
         statBlockOpen={statBlockOpen}
         onToggleStatBlock={() => setStatBlockOpen((prev) => !prev)}
+        onOpenWorkspace={handleOpenWorkspace}
       />
 
       {/* Minimal Top-Left Subject Title & Quiet Unboxed Metadata (Zero Viewport Occlusion) */}
@@ -222,7 +275,7 @@ export default function App() {
           <span aria-hidden="true" className="mx-2 text-white/25">
             ·
           </span>
-          <span className="font-sans">{familyTitle} True Dragon</span>
+          <span className="font-sans">{familyKicker}</span>
         </p>
         <h1
           className="mt-1 text-2xl md:text-3xl font-bold tracking-wide text-[#f5f0e6] leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"
@@ -244,6 +297,20 @@ export default function App() {
             ·
           </span>
           <span className="font-sans">{selectedDragon.element}</span>
+          {dragonMood !== 'Neutral' && (
+            <>
+              <span aria-hidden="true" className="text-white/30">
+                ·
+              </span>
+              <span
+                className={`font-sans font-medium ${
+                  POSITIVE_MOODS.has(dragonMood) ? 'text-[#6ee7b7]' : 'text-[#fca5a5]'
+                }`}
+              >
+                Mood: {dragonMood}
+              </span>
+            </>
+          )}
         </div>
         <p className="mt-1 text-xs text-[#d4a559]/90 font-medium">
           Lair: {selectedDragon.lairTitle}
@@ -253,7 +320,8 @@ export default function App() {
           <span className="text-[#c5bfb5] font-normal">Perch: {restLabel}</span>
         </p>
         <p className="mt-1 text-xs text-[#8f8a81] hidden sm:block">
-          Drag to orbit · R to rest · B for breath · P for {activeCompendium.signaturePower.name} · S for sheet
+          Drag to orbit · 1–4 for Do/Don’t · R to rest · B for breath · P for{' '}
+          {activeCompendium.signaturePower.name} · S for sheet
         </p>
       </div>
 
@@ -270,7 +338,9 @@ export default function App() {
           <div className="text-[11px] text-[#c8b99c]">
             {restState === 'resting' || restState === 'to-rest'
               ? 'Click to return to dais'
-              : `Click to rest ${selectedDragon.shortName} dragon here`}
+              : selectedDragon.family === 'legendary'
+                ? `Click to rest ${selectedDragon.shortName} here`
+                : `Click to rest ${selectedDragon.shortName} dragon here`}
           </div>
         </div>
       )}
@@ -293,6 +363,12 @@ export default function App() {
         restState={restState}
         restLabel={restLabel}
         onToggleRest={handleToggleRest}
+        fieldInteractions={fieldInteractions}
+        activeInteractionId={activeInteractionId}
+        activeReaction={activeReaction}
+        onTriggerFieldInteraction={handleTriggerFieldInteraction}
+        onDismissReaction={() => setActiveReaction(null)}
+        onOpenFieldGuide={handleOpenFieldGuide}
         collapsed={dockCollapsed}
         onToggleCollapsed={() => setDockCollapsed((prev) => !prev)}
         statBlockOpen={statBlockOpen}
@@ -301,11 +377,16 @@ export default function App() {
       {/* Full D&D 5e Stat Block & Compendium Slide-Over Sheet */}
       <StatBlockDrawer
         dragon={selectedDragon}
+        currentMood={dragonMood}
         open={statBlockOpen}
         onClose={() => setStatBlockOpen(false)}
         onTriggerBreath={handleTriggerBreath}
         onTriggerSignaturePower={handleTriggerSignaturePower}
         onStageReaction={handleStageReaction}
+        fieldInteractions={fieldInteractions}
+        activeInteractionId={activeInteractionId}
+        onTriggerFieldInteraction={handleTriggerFieldInteraction}
+        requestedTab={drawerTabRequest}
       />
     </div>
   );

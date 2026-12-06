@@ -1,4 +1,4 @@
-export type DragonFamily = 'chromatic' | 'metallic' | 'gem';
+export type DragonFamily = 'chromatic' | 'metallic' | 'gem' | 'legendary';
 
 export type HornStyle =
   | 'swept-twin'       // Red
@@ -12,10 +12,12 @@ export type HornStyle =
   | 'ridged-cheek'     // Copper
   | 'flared-plate'     // Brass
   | 'crystal-crown'    // Amethyst
-  | 'prism-halo'       // Crystal
+  | 'prism-halo'       // Crystal / Fyrnanth
   | 'orbital-spire'    // Emerald
   | 'spear-armored'    // Sapphire
-  | 'jagged-cluster';  // Topaz
+  | 'jagged-cluster'   // Topaz
+  | 'ninefold-crown'   // Io
+  | 'platinum-crest';  // Bahamut
 
 export type TailTipStyle = 'spade' | 'whip' | 'club' | 'fin' | 'crystal';
 export type BreathShape = 'cone' | 'line';
@@ -29,7 +31,9 @@ export type BiomeType =
   | 'cloud'
   | 'coastal'
   | 'canyon'
-  | 'arcane-crystal';
+  | 'arcane-crystal'
+  | 'outlands'
+  | 'celestia';
 
 export interface DragonAction {
   name: string;
@@ -81,6 +85,7 @@ export interface DragonVisualProfile {
   wingspan: number;     // wing scale multiplier around 1.0
   crestHeight: number;  // dorsal spine scale multiplier around 1.0
   isGemFloating: boolean;
+  scaleOpacity?: number;
   membraneOpacity?: number;
   membraneEmissiveTint?: string;
 }
@@ -90,6 +95,8 @@ export interface DragonSpec {
   name: string;
   shortName: string;
   family: DragonFamily;
+  epicTitle?: string;
+  sizeScale?: string;
   size: string;
   alignment: string;
   element: string;
@@ -918,7 +925,7 @@ export const DRAGONS: DragonSpec[] = [
         damageType: 'fire',
         isBreathWeapon: true,
         description:
-          'The dragon exhales fire in a 90-foot cone. Each creature in that area must make a DC 24 Dexterity saving throw, taking 71 (13d10) fire damage on a failed save, or half as much on a successful one.',
+          'Much like red dragons, their sworn enemies, the gold dragon exhales an intense gout of fire in a 90-foot cone hot enough to melt non-magical metal armor into slag (DC 24 Dexterity save, 71 [13d10] fire damage on a fail, or half on a success).',
       },
       {
         name: 'Weakening Breath',
@@ -926,8 +933,9 @@ export const DRAGONS: DragonSpec[] = [
         saveDC: 24,
         saveAbility: 'STR',
         isBreathWeapon: true,
+        isSignaturePower: true,
         description:
-          'The dragon exhales gas in a 90-foot cone. Each creature in that area must succeed on a DC 24 Strength saving throw or have disadvantage on Strength-based attack rolls, ability checks, and saving throws for 1 minute.',
+          'The dragon exhales powerful golden energy in a 90-foot cone that magically weakens foes in its path. Each creature in that area must succeed on a DC 24 Strength saving throw or have disadvantage on Strength-based attack rolls, ability checks, and saving throws for 1 minute.',
       },
       {
         name: 'Change Shape',
@@ -954,34 +962,34 @@ export const DRAGONS: DragonSpec[] = [
     regionalEffects: [
       'Whenever a creature with an intelligence of 3 or higher comes within 30 feet of a water source within 1 mile of the lair, the dragon becomes aware of its presence.',
       'Gems and pearls within 1 mile of the lair sparkle with unusual brilliance, and dreams within 6 miles are unusually prophetic.',
-      'Banks of shimmering golden mist lightly obscure the approaches to the dragon\'s sanctuary.',
+      'Banks of shimmering golden mist appear throughout regions under a gold dragon’s protection.',
     ],
-    lore: 'The mightiest and most majestic of metallic dragons. Crowned with sweeping horns and long flowing golden whiskers, an ancient gold dragon moves with serpentine grace, waging silent centuries-long campaigns against tyranny and fiendish corruption.',
+    lore: 'The most powerful and majestic of all metallic dragons—wise, strong, and fervently opposing evil wherever it is found. Somber and aloof by nature, gold dragons prefer privacy and secrecy over mortal company, hiding their refuges on mist-shrouded islands, forgotten ruins, or caves behind sparkling waterfalls with hoards sealed behind powerful magical wards and traps.',
     visual: {
-      primaryColor: '#d4a02c',
-      secondaryColor: '#8c6112',
-      bellyColor: '#edd07c',
-      membraneColor: '#8f6920',
-      hornColor: '#4f380d',
+      primaryColor: '#dfa126',
+      secondaryColor: '#7d4910',
+      bellyColor: '#f2e0c4',
+      membraneColor: '#5e2b18',
+      hornColor: '#5c3410',
       eyeColor: '#fff5b8',
       breathColor: '#f59e0b',
       breathSecondaryColor: '#fef08a',
       rimLightColor: '#fbbf24',
       bgTint: '#14110a',
-      metalness: 0.88,
-      roughness: 0.22,
-      clearcoat: 0.45,
-      iridescence: 0.08,
-      emissiveTint: '#362300',
+      metalness: 0.9,
+      roughness: 0.2,
+      clearcoat: 0.48,
+      iridescence: 0.1,
+      emissiveTint: '#362000',
       emissiveIntensity: 0.14,
       hornStyle: 'whiskered-regal',
       tailTip: 'fin',
       biome: 'sanctuary',
       breathShape: 'cone',
-      neckLength: 1.22,
+      neckLength: 1.24,
       bulk: 1.0,
-      wingspan: 1.12,
-      crestHeight: 1.2,
+      wingspan: 1.15,
+      crestHeight: 1.24,
       isGemFloating: false,
     },
   },
@@ -1066,7 +1074,7 @@ export const DRAGONS: DragonSpec[] = [
         damageType: 'cold',
         isBreathWeapon: true,
         description:
-          'The dragon exhales an icy blast in a 90-foot cone. Each creature in that area must make a DC 24 Constitution saving throw, taking 67 (15d8) cold damage on a failed save, or half as much on a successful one.',
+          'Much like white dragons, their sworn enemies, the silver dragon exhales a terrifying icy blast in a 90-foot cone that freezes targets solid or shreds them with sharp ice (DC 24 Constitution save, 67 [15d8] cold damage on a fail, or half on a success).',
       },
       {
         name: 'Paralyzing Breath',
@@ -1074,8 +1082,9 @@ export const DRAGONS: DragonSpec[] = [
         saveDC: 24,
         saveAbility: 'CON',
         isBreathWeapon: true,
+        isSignaturePower: true,
         description:
-          'The dragon exhales paralyzing gas in a 90-foot cone. Each creature in that area must succeed on a DC 24 Constitution saving throw or be paralyzed for 1 minute.',
+          'The dragon exhales powerful paralyzing energy in a 90-foot cone that magically immobilizes everyone in its path. Each creature in that area must succeed on a DC 24 Constitution saving throw or be paralyzed for 1 minute.',
       },
       {
         name: 'Change Shape',
@@ -1104,22 +1113,22 @@ export const DRAGONS: DragonSpec[] = [
       'High-altitude mist within 1 mile of the lair becomes solid enough to support creatures walking upon the clouds.',
       'Given days or longer to work, the dragon can make clouds and fog within its lair as solid as stone.',
     ],
-    lore: 'Gleaming like sculpted quicksilver and crowned with a sweeping metallic crest, silver dragons are the most sociable of dragonkind—often dwelling among mortals in disguise and defending the innocent from mountain citadels carved from cloud-stone.',
+    lore: 'The kindest and most socially aware of all metallic dragons, sporting shimmering silver-steel scales crowned by a striking crimson-tipped crest. Fascinated by mortal history and courage in the face of brief lifespans, silver dragons spend decades walking in humanoid form among townsfolk before returning to secluded cold mountain peaks, forgotten mines, or abandoned alpine fortresses.',
     visual: {
-      primaryColor: '#c4cdd9',
-      secondaryColor: '#6f7b8c',
-      bellyColor: '#e5ebf2',
-      membraneColor: '#7b8799',
-      hornColor: '#48505c',
+      primaryColor: '#c7d2e2',
+      secondaryColor: '#5c6980',
+      bellyColor: '#e8eef7',
+      membraneColor: '#5e6685',
+      hornColor: '#8c233a',
       eyeColor: '#a5f3fc',
       breathColor: '#e0f2fe',
       breathSecondaryColor: '#93c5fd',
       rimLightColor: '#cbd5e1',
       bgTint: '#0d1016',
       metalness: 0.92,
-      roughness: 0.18,
-      clearcoat: 0.5,
-      iridescence: 0.12,
+      roughness: 0.17,
+      clearcoat: 0.52,
+      iridescence: 0.16,
       emissiveTint: '#111827',
       emissiveIntensity: 0.12,
       hornStyle: 'crested-noble',
@@ -1128,8 +1137,8 @@ export const DRAGONS: DragonSpec[] = [
       breathShape: 'cone',
       neckLength: 1.08,
       bulk: 1.02,
-      wingspan: 1.08,
-      crestHeight: 1.25,
+      wingspan: 1.12,
+      crestHeight: 1.28,
       isGemFloating: false,
     },
   },
@@ -1226,13 +1235,14 @@ export const DRAGONS: DragonSpec[] = [
         saveDC: 23,
         saveAbility: 'STR',
         isBreathWeapon: true,
+        isSignaturePower: true,
         description:
-          'The dragon exhales repulsion energy in a 30-foot cone. Each creature in that area must succeed on a DC 23 Strength saving throw or be pushed 60 feet away from the dragon.',
+          'The dragon exhales powerful repulsion energy in a 30-foot cone. This force does not deal damage, but each creature in the area must succeed on a DC 23 Strength saving throw or be intensely pushed 60 feet away from the dragon.',
       },
       {
         name: 'Change Shape',
         description:
-          'The dragon magically polymorphs into a humanoid or beast that has a challenge rating no higher than its own, or back into its true form.',
+          'The dragon magically polymorphs into a humanoid or beast (often dolphins or seagulls to inspect ships and crews along its coast) that has a challenge rating no higher than its own, or back into its true form.',
       },
     ],
     legendaryActionIntro:
@@ -1253,35 +1263,35 @@ export const DRAGONS: DragonSpec[] = [
     ],
     regionalEffects: [
       'Once per day, the dragon can alter the weather in a 6-mile radius centered on its lair, calling fair seas or squalls.',
-      'Underwater plants within 6 miles of the lair take on dazzlingly brilliant hues.',
+      'Underwater plants and coral reefs within 6 miles of the lair take on dazzlingly brilliant hues.',
       'Within its territory, the dragon can set illusory sounds—such as rhythmic surf or distant war horns—to warn away raiders.',
     ],
-    lore: 'Stalwart coastal guardians plated in burnished bronze tinged with sea-green patina. Fascinated by righteous warfare and maritime lore, bronze dragons boast ribbed aquatic crests and webbed talons ideal for patrolling stormy archipelagos.',
+    lore: 'Stalwart coastal guardians plated in burnished bronze fringed with verdigris-green aquatic crests. Claiming coastal caves, shipwrecks, and surfaced coral reefs, bronze dragons shape-change into dolphins or seagulls to inspect passing vessels, dive for sunken pearls, safeguard sinister relics from evil hands, and join mortal battles to test their might against armored soldiers and siege engines.',
     visual: {
-      primaryColor: '#a66d37',
-      secondaryColor: '#5c3c1e',
-      bellyColor: '#cf9f63',
-      membraneColor: '#3f574e',
-      hornColor: '#3b2919',
+      primaryColor: '#b87a38',
+      secondaryColor: '#5e3d1c',
+      bellyColor: '#d9b16c',
+      membraneColor: '#2d6359',
+      hornColor: '#2e6f56',
       eyeColor: '#34d399',
       breathColor: '#38bdf8',
       breathSecondaryColor: '#a5f3fc',
       rimLightColor: '#2dd4bf',
       bgTint: '#0b1213',
-      metalness: 0.85,
-      roughness: 0.28,
-      clearcoat: 0.35,
-      iridescence: 0.15,
-      emissiveTint: '#142622',
-      emissiveIntensity: 0.12,
+      metalness: 0.86,
+      roughness: 0.25,
+      clearcoat: 0.38,
+      iridescence: 0.18,
+      emissiveTint: '#122b24',
+      emissiveIntensity: 0.14,
       hornStyle: 'coastal-ribbed',
       tailTip: 'fin',
       biome: 'coastal',
       breathShape: 'line',
       neckLength: 1.0,
       bulk: 1.08,
-      wingspan: 1.05,
-      crestHeight: 1.22,
+      wingspan: 1.06,
+      crestHeight: 1.28,
       isGemFloating: false,
     },
   },
@@ -1374,8 +1384,9 @@ export const DRAGONS: DragonSpec[] = [
         saveDC: 22,
         saveAbility: 'CON',
         isBreathWeapon: true,
+        isSignaturePower: true,
         description:
-          'The dragon exhales gas in a 90-foot cone. Each creature in that area must succeed on a DC 22 Constitution saving throw or have its speed halved, be unable to take reactions, and take only an action or bonus action on its turn for 1 minute.',
+          'The dragon exhales powerful slowing energy in a 90-foot cone. Each creature in that area must succeed on a DC 22 Constitution saving throw or have its speed halved, lose reactions, and take only an action or bonus action on its turn for 1 minute—becoming an easy target.',
       },
       {
         name: 'Change Shape',
@@ -1404,22 +1415,22 @@ export const DRAGONS: DragonSpec[] = [
       'Tiny beasts such as lizards and desert birds within 1 mile grow unusually playful and mimic speech.',
       'Intelligent creatures within 1 mile of the lair find their spirits lifted and become prone to witty banter.',
     ],
-    lore: 'Quick-witted pranksters, bards, and riddle-masters of red-rock canyons. Sleek and agile with long segmented horns and terraced cheek-plates, ancient copper dragons gleam with warm rose-copper scales flecked with turquoise verdigris.',
+    lore: 'Bold, boisterous pranksters who love jokes, riddles, music, and poetry—sometimes welcoming friendly bards right into their narrow upland hilltop caves. Quick with a laugh yet fiercely protective of their prized treasures—which they seal inside secret antechambers behind traps and spells—copper dragons turn dangerously jealous if their tricks or attention are not properly appreciated.',
     visual: {
-      primaryColor: '#c45b33',
-      secondaryColor: '#6e2d17',
-      bellyColor: '#e09a72',
-      membraneColor: '#4c5952',
-      hornColor: '#4a2415',
+      primaryColor: '#cf6432',
+      secondaryColor: '#732e15',
+      bellyColor: '#ddd5cd',
+      membraneColor: '#9c3e20',
+      hornColor: '#542614',
       eyeColor: '#2dd4bf',
       breathColor: '#a3e635',
       breathSecondaryColor: '#34d399',
       rimLightColor: '#fb923c',
       bgTint: '#140e0b',
-      metalness: 0.86,
-      roughness: 0.25,
-      clearcoat: 0.35,
-      iridescence: 0.14,
+      metalness: 0.88,
+      roughness: 0.23,
+      clearcoat: 0.38,
+      iridescence: 0.18,
       emissiveTint: '#2b1005',
       emissiveIntensity: 0.12,
       hornStyle: 'ridged-cheek',
@@ -1428,8 +1439,8 @@ export const DRAGONS: DragonSpec[] = [
       breathShape: 'line',
       neckLength: 1.06,
       bulk: 0.94,
-      wingspan: 1.06,
-      crestHeight: 0.95,
+      wingspan: 1.1,
+      crestHeight: 0.98,
       isGemFloating: false,
     },
   },
@@ -1522,8 +1533,9 @@ export const DRAGONS: DragonSpec[] = [
         saveDC: 21,
         saveAbility: 'CON',
         isBreathWeapon: true,
+        isSignaturePower: true,
         description:
-          'The dragon exhales sleep gas in a 90-foot cone. Each creature in that area must succeed on a DC 21 Constitution saving throw or fall unconscious for 10 minutes.',
+          'The dragon exhales a potent sleep gas in a 90-foot cone. Each creature in that area must succeed on a DC 21 Constitution saving throw or fall unconscious for 10 minutes, waking early only if injured or shaken awake.',
       },
       {
         name: 'Change Shape',
@@ -1552,32 +1564,32 @@ export const DRAGONS: DragonSpec[] = [
       'Water springs and oases within 1 mile of the lair never run dry, sustaining desert travelers.',
       'Mirages within 6 miles guide lost wayfarers toward safe shade—or directly to the dragon for conversation.',
     ],
-    lore: 'Gregarious sun-worshipers adorned with an unmistakable broad, flared metallic head-plate sweeping back from their brow. Brass dragons crave spirited conversation above gold, gently subduing hostile trespassers with sleep gas before chatting for hours.',
+    lore: 'The most curious and conversational of all metallic dragons, craving scorching dry climates in desert ruins, canyons, and caves with ceiling holes that let sunlight pour inside. They conceal their treasure hoards beneath huge mounds of sand or distant secret chambers without maps, generously gifting visitors who share captivating tales—yet showing no mercy to thieves.',
     visual: {
-      primaryColor: '#c7a450',
-      secondaryColor: '#7d6326',
-      bellyColor: '#e8d49b',
-      membraneColor: '#8c7238',
-      hornColor: '#695120',
+      primaryColor: '#d9ad3c',
+      secondaryColor: '#7a591c',
+      bellyColor: '#f0dfab',
+      membraneColor: '#4f241d',
+      hornColor: '#8c6922',
       eyeColor: '#fde047',
       breathColor: '#fb923c',
       breathSecondaryColor: '#fef08a',
       rimLightColor: '#facc15',
       bgTint: '#14120b',
-      metalness: 0.84,
-      roughness: 0.26,
-      clearcoat: 0.4,
-      iridescence: 0.06,
+      metalness: 0.88,
+      roughness: 0.22,
+      clearcoat: 0.42,
+      iridescence: 0.1,
       emissiveTint: '#2b2005',
       emissiveIntensity: 0.12,
       hornStyle: 'flared-plate',
-      tailTip: 'spade',
+      tailTip: 'fin',
       biome: 'desert',
       breathShape: 'line',
-      neckLength: 1.02,
+      neckLength: 1.04,
       bulk: 0.96,
-      wingspan: 1.04,
-      crestHeight: 0.85,
+      wingspan: 1.08,
+      crestHeight: 0.95,
       isGemFloating: false,
     },
   },
@@ -2365,6 +2377,476 @@ export const DRAGONS: DragonSpec[] = [
       wingspan: 1.04,
       crestHeight: 1.25,
       isGemFloating: true,
+    },
+  },
+
+  // =========================================================================
+  // LEGENDARY DRAGONS (2 — Epic Compendium Pages 68–71)
+  // =========================================================================
+  {
+    id: 'fyrnanth',
+    name: 'Fyrnanth the Fate-Finder',
+    shortName: 'Fyrnanth',
+    family: 'legendary',
+    epicTitle: 'Legendary Crystal Dragon · Epic',
+    sizeScale:
+      'Relatively small for an ancient dragon, yet still enormous by humanoid standards: nose to tail as long as a five-story building is tall, with an extended wingspan covering the width of a four-lane highway.',
+    size: 'Gargantuan',
+    alignment: 'Chaotic Neutral',
+    element: 'Radiant & Divination',
+    habitat: 'Snowless Peak of the Spine of the World',
+    lairTitle: 'The Fate-Finder’s Ice Castle',
+    armorClass: 21,
+    armorNote: 'refractive clear crystal scales',
+    hitPoints: 348,
+    hitDice: '24d20 + 96',
+    speed: '40 ft., burrow 30 ft., climb 40 ft., fly 80 ft.',
+    abilities: { str: 24, dex: 16, con: 24, int: 24, wis: 25, cha: 24 },
+    savingThrows: [
+      { ability: 'DEX', bonus: 10 },
+      { ability: 'CON', bonus: 14 },
+      { ability: 'WIS', bonus: 14 },
+      { ability: 'CHA', bonus: 14 },
+    ],
+    skills: 'Arcana +14, History +14, Insight +21, Perception +21, Stealth +17',
+    damageResistances: 'Cold',
+    damageImmunities: 'Radiant',
+    senses: 'Blindsight 60 ft., Darkvision 120 ft., Truesight 120 ft., Passive Perception 31',
+    languages: 'Common, Draconic, telepathy (continent-spanning with effort)',
+    challengeRating: '23',
+    xp: '50,000 XP',
+    proficiencyBonus: 7,
+    traits: [
+      {
+        name: 'Refracting Clear Scales',
+        description:
+          'With age, Fyrnanth’s crystalline scales have become perfectly clear, bending and refracting light to render her nearly invisible—especially against the glacial white walls of her ice castle (advantage on Dexterity [Stealth] checks in ice or snow).',
+      },
+      {
+        name: 'Vast Telepathic Invitation',
+        description:
+          'With considerable effort, Fyrnanth can project clear telepathic messages across vast distances, inviting mortals whose weave of destiny she finds intriguing to journey to her peak.',
+      },
+      {
+        name: 'Legendary Resistance (4/Day)',
+        description: 'If Fyrnanth fails a saving throw, she can choose to succeed instead.',
+      },
+      {
+        name: 'Foresight of Final Moments',
+        description:
+          'Fyrnanth continuously traces the weave of destiny; she cannot be surprised and has already glimpsed the ultimate fate of any mortal who enters her hall.',
+      },
+    ],
+    actions: [
+      {
+        name: 'Multiattack',
+        description: 'Fyrnanth makes one Bite attack and two Claw attacks.',
+      },
+      {
+        name: 'Bite',
+        attackBonus: 14,
+        damageDice: '2d10 + 7 + 3d8',
+        damageType: 'piercing + radiant',
+        description:
+          'Melee Weapon Attack: +14 to hit, reach 15 ft., one target. Hit: 18 (2d10 + 7) piercing damage plus 13 (3d8) radiant damage.',
+      },
+      {
+        name: 'Claw',
+        attackBonus: 14,
+        damageDice: '2d6 + 7',
+        damageType: 'slashing',
+        description:
+          'Melee Weapon Attack: +14 to hit, reach 10 ft., one target. Hit: 14 (2d6 + 7) slashing damage.',
+      },
+      {
+        name: 'Scintillating Fate Breath',
+        recharge: 'Recharge 5–6',
+        saveDC: 22,
+        saveAbility: 'CON',
+        damageDice: '16d8',
+        damageType: 'radiant',
+        isBreathWeapon: true,
+        description:
+          'Fyrnanth exhales a blinding cascade of refracted starlight in a 90-foot cone. Each creature in the area must make a DC 22 Constitution saving throw, taking 72 (16d8) radiant damage on a failed save, or half on a success, while Fyrnanth gains 30 temporary hit points.',
+      },
+      {
+        name: 'Ice Crystal Ball Divination',
+        recharge: 'Special Legendary Power',
+        saveDC: 22,
+        saveAbility: 'WIS',
+        damageDice: '6d8',
+        damageType: 'psychic',
+        isSignaturePower: true,
+        description:
+          'Fyrnanth sculpts living glacial ice into a wondrous scrying crystal ball that reveals flashes of the future. Hostile witnesses within 60 feet must make a DC 22 Wisdom saving throw or take 27 (6d8) psychic damage and have disadvantage on their next attack roll as their own doomed trajectory flashes before their eyes. Smaller gifted crystal balls begin to melt once carried outside her territory.',
+      },
+    ],
+    legendaryActionIntro:
+      'Fyrnanth can take 3 legendary actions, choosing from the options below at the end of another creature\'s turn.',
+    legendaryActions: [
+      { name: 'Claw', cost: 1, description: 'Fyrnanth makes one Claw attack.' },
+      {
+        name: 'Refractive Vanish',
+        cost: 2,
+        description:
+          'Fyrnanth bends light across her clear scales, turning invisible until the start of her next turn and teleporting up to 60 feet along her ice halls.',
+      },
+      {
+        name: 'Glimpse of Destiny',
+        cost: 2,
+        description:
+          'Fyrnanth gazes into her giant ice crystal ball, forcing one creature she can see within 120 feet to reroll an attack roll, ability check, or saving throw.',
+      },
+    ],
+    lairActions: [
+      'A ring of crystal-clear ice mirrors rises across the castle floor, refracting radiant light and concealing Fyrnanth’s true silhouette until initiative count 20.',
+      'The giant crystal ball deep inside her ice castle pulses with glacial starlight, granting Fyrnanth truesight and advantage on all saving throws until the next round.',
+    ],
+    regionalEffects: [
+      'The single Spine of the World peak where her castle stands never sees snowfall, leaving an impossibly clear canopy of stars overhead.',
+      'Light refracts eerily through frozen peaks within 6 miles, creating shimmering mirages of past and future travelers.',
+      'Smaller ice crystal balls gifted by Fyrnanth remain solid and clairvoyant within her territory, but begin to melt once carried beyond her mountain border.',
+    ],
+    lore: 'Deep in the icy north of Faerûn, atop the single Spine of the World peak where the sky never sees snowfall, Fyrnanth the Fate-Finder traces the weave of destiny. Kings and conquerors trek for weeks through treacherous mountains to seek her famed counsel—most finding no trace of her, for her scales have grown perfectly clear with age, bending light against her glacial castle walls. She speaks only to those whose destiny intrigues her, sculpting wondrous ice crystal balls that glimpse the future.',
+    visual: {
+      primaryColor: '#d9f0ff',
+      secondaryColor: '#6b94b8',
+      bellyColor: '#e6f8ff',
+      membraneColor: '#8c3523',
+      scaleOpacity: 0.72,
+      membraneOpacity: 0.84,
+      membraneEmissiveTint: '#38bdf8',
+      hornColor: '#a8e4ff',
+      eyeColor: '#7dd3fc',
+      breathColor: '#e0f2fe',
+      breathSecondaryColor: '#38bdf8',
+      rimLightColor: '#7dd3fc',
+      bgTint: '#09111c',
+      metalness: 0.24,
+      roughness: 0.06,
+      clearcoat: 1.0,
+      iridescence: 1.0,
+      emissiveTint: '#0c4a6e',
+      emissiveIntensity: 0.42,
+      hornStyle: 'prism-halo',
+      tailTip: 'crystal',
+      biome: 'glacier',
+      breathShape: 'cone',
+      neckLength: 1.08,
+      bulk: 0.92,
+      wingspan: 1.12,
+      crestHeight: 1.32,
+      isGemFloating: true,
+    },
+  },
+  {
+    id: 'io',
+    name: 'Io, the Ninefold Dragon',
+    shortName: 'Io',
+    family: 'legendary',
+    epicTitle: 'Legendary Creator of Dragonkind · Epic',
+    sizeScale:
+      'Vast beyond all comprehension: a single one of Io’s scales is larger than any other dragon, yet he can manifest in the form of a dragon of any color and any size.',
+    size: 'Gargantuan (Cosmic Aspect)',
+    alignment: 'True Neutral',
+    element: 'All Magic & Elemental Forces',
+    habitat: 'The Outlands — Edge of Reality',
+    lairTitle: 'The Ninefold Disk of the Outlands',
+    armorClass: 25,
+    armorNote: 'primordial ninefold scales',
+    hitPoints: 676,
+    hitDice: '33d20 + 330',
+    speed: '60 ft., burrow 60 ft., fly 120 ft., swim 60 ft.',
+    abilities: { str: 30, dex: 20, con: 30, int: 30, wis: 30, cha: 30 },
+    savingThrows: [
+      { ability: 'STR', bonus: 19 },
+      { ability: 'DEX', bonus: 14 },
+      { ability: 'CON', bonus: 19 },
+      { ability: 'INT', bonus: 19 },
+      { ability: 'WIS', bonus: 19 },
+      { ability: 'CHA', bonus: 19 },
+    ],
+    skills: 'Arcana +28, History +28, Insight +28, Perception +28',
+    damageResistances: 'Bludgeoning, Piercing, and Slashing from Nonmagical Attacks',
+    damageImmunities: 'Acid, Cold, Fire, Force, Lightning, Necrotic, Poison, Psychic, Radiant, Thunder',
+    conditionImmunities: 'Blinded, Charmed, Deafened, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned, Stunned',
+    senses: 'Blindsight 120 ft., Truesight 240 ft., Passive Perception 38',
+    languages: 'All, telepathy 1 mile',
+    challengeRating: '30',
+    xp: '155,000 XP',
+    proficiencyBonus: 9,
+    traits: [
+      {
+        name: 'Master of All Magic & Elements',
+        description:
+          'One of the oldest gods in existence, Io commands every school of arcane and divine magic as well as every elemental and psionic force upon which any chromatic, metallic, or gem dragon can call.',
+      },
+      {
+        name: 'Ninefold Form of Any Hue',
+        description:
+          'Whether Io possesses a single true appearance is debated across every plane; he can manifest in the shape, scale hue, and stature of any dragonkind.',
+      },
+      {
+        name: 'Legendary Resistance (5/Day)',
+        description: 'If Io’s aspect fails a saving throw, it can choose to succeed instead.',
+      },
+      {
+        name: 'Cosmic Neutrality',
+        description:
+          'Io does not favor chromatic, metallic, or gem dragons over one another, and rarely notices mortals unless the survival of the entire draconic species is threatened.',
+      },
+    ],
+    actions: [
+      {
+        name: 'Multiattack',
+        description: 'Io makes one Bite attack and two Claw attacks.',
+      },
+      {
+        name: 'Bite',
+        attackBonus: 19,
+        damageDice: '4d10 + 10 + 4d8',
+        damageType: 'piercing + force',
+        description:
+          'Melee Weapon Attack: +19 to hit, reach 20 ft., one target. Hit: 32 (4d10 + 10) piercing damage plus 18 (4d8) primordial force damage.',
+      },
+      {
+        name: 'Claw',
+        attackBonus: 19,
+        damageDice: '4d6 + 10',
+        damageType: 'slashing',
+        description:
+          'Melee Weapon Attack: +19 to hit, reach 15 ft., one target. Hit: 24 (4d6 + 10) slashing damage.',
+      },
+      {
+        name: 'Ninefold Elemental Breath',
+        recharge: 'Recharge 5–6',
+        saveDC: 27,
+        saveAbility: 'DEX',
+        damageDice: '24d10',
+        damageType: 'prismatic elemental',
+        isBreathWeapon: true,
+        description:
+          'Io exhales a torrent blending fire, lightning, frost, acid, force, and starlight in a 150-foot cone. Each creature in the area must make a DC 27 Dexterity saving throw, taking 132 (24d10) elemental damage of Io’s choice on a failed save, or half as much on a success.',
+      },
+      {
+        name: 'Ninefold Convergence',
+        recharge: 'Special Divine Power',
+        saveDC: 27,
+        saveAbility: 'CON',
+        damageDice: '12d10',
+        damageType: 'force',
+        isSignaturePower: true,
+        description:
+          'Io invokes the symbol of the Ninefold Disk containing all the colors of dragonkind, bending reality in a 90-foot sphere around him. Hostile spells unravel immediately and enemies must make a DC 27 Constitution saving throw or take 66 (12d10) primordial force damage and be pushed to the edge of the sphere.',
+      },
+    ],
+    legendaryActionIntro:
+      'Io’s aspect can take 3 legendary actions, choosing from the options below at the end of another creature\'s turn.',
+    legendaryActions: [
+      { name: 'Claw', cost: 1, description: 'Io makes one Claw attack.' },
+      {
+        name: 'Planar Shift Step',
+        cost: 2,
+        description:
+          'Io steps cleanly across the fabric of the Outlands, teleporting up to 120 feet to an unoccupied space.',
+      },
+      {
+        name: 'Command of the Ninefold',
+        cost: 3,
+        description:
+          'Io speaks a single syllable of primordial Draconic; every spell of 6th level or lower within 120 feet ends instantly.',
+      },
+    ],
+    lairActions: [
+      'The cosmic Ninefold Disk behind Io rotates, nullifying one elemental damage type or school of magic for non-dragons until initiative count 20 on the next round.',
+      'Gravity at the edge of reality fractures; creatures within 120 feet must succeed on a DC 22 Strength saving throw or float 30 feet skyward.',
+    ],
+    regionalEffects: [
+      'The Outlands horizon shimmers with the iridescent hues of every chromatic, metallic, and gem dragon scale.',
+      'All dragons within 10 miles feel an overwhelming urge to set aside ancient feuds between metallics and chromatics.',
+      'Portals to worlds across the multiverse open briefly along the rim of the Ninefold Disk for planar travelers.',
+    ],
+    lore: 'Also known as Asgorath, the Ninefold Dragon, Swallower of Shades, and Creator of Dragonkind—said to be older than the universe itself, his blood forming the void from which the world was born. Legends differ on whether Bahamut and Tiamat were created as his children or split from his body when he fell to the King of Terror. Worshipped as the impartial god of all dragons, Io dwells in the Outlands at the edge of reality, his symbol a disk containing every color of dragonkind.',
+    visual: {
+      primaryColor: '#253352',
+      secondaryColor: '#0e1424',
+      bellyColor: '#9ec5e8',
+      membraneColor: '#1f2438',
+      hornColor: '#485570',
+      eyeColor: '#bae6fd',
+      breathColor: '#a78bfa',
+      breathSecondaryColor: '#38bdf8',
+      rimLightColor: '#93c5fd',
+      bgTint: '#090a14',
+      metalness: 0.78,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      iridescence: 1.0,
+      emissiveTint: '#1e2952',
+      emissiveIntensity: 0.34,
+      hornStyle: 'ninefold-crown',
+      tailTip: 'spade',
+      biome: 'outlands',
+      breathShape: 'cone',
+      neckLength: 1.16,
+      bulk: 1.14,
+      wingspan: 1.22,
+      crestHeight: 1.35,
+      isGemFloating: false,
+    },
+  },
+  {
+    id: 'bahamut',
+    name: 'Bahamut, the Platinum Dragon',
+    shortName: 'Bahamut',
+    family: 'legendary',
+    epicTitle: 'Legendary Metallic Dragon · King of Good Dragons',
+    sizeScale:
+      'Approximately 60 feet long — one-third longer and taller than even the largest ancient metallic dragons; as long as a transport truck and almost twice as tall.',
+    size: 'Gargantuan (Epic)',
+    alignment: 'Lawful Good',
+    element: 'Ice, Mist & Disintegration',
+    habitat: 'Mount Celestia (Mithral & Gemstone Palace)',
+    lairTitle: 'The Mithral & Gemstone Palace of Mount Celestia',
+    armorClass: 24,
+    armorNote: 'celestial platinum scales',
+    hitPoints: 676,
+    hitDice: '33d20 + 330',
+    speed: '60 ft., fly 120 ft., swim 60 ft.',
+    abilities: { str: 30, dex: 16, con: 30, int: 26, wis: 26, cha: 28 },
+    savingThrows: [
+      { ability: 'DEX', bonus: 12 },
+      { ability: 'CON', bonus: 19 },
+      { ability: 'WIS', bonus: 17 },
+      { ability: 'CHA', bonus: 18 },
+    ],
+    skills: 'History +17, Insight +17, Perception +17, Persuasion +18',
+    damageResistances: 'Bludgeoning, Piercing, and Slashing from Nonmagical Attacks',
+    damageImmunities: 'Cold, Fire, Lightning, Poison, Radiant',
+    conditionImmunities: 'Charmed, Deafened, Frightened, Paralyzed, Petrified, Poisoned, Stunned',
+    senses: 'Blindsight 120 ft., Truesight 240 ft., Passive Perception 27',
+    languages: 'All, telepathy 120 ft.',
+    challengeRating: '30',
+    xp: '155,000 XP',
+    proficiencyBonus: 9,
+    traits: [
+      {
+        name: 'The Old Man with the Canaries',
+        description:
+          'Bahamut often walks the mortal realm disguised as a humble, frail old man accompanied by seven yellow canaries—actually seven Ancient Gold Dragons. In this form he rarely fights directly, instead healing kind travelers, boosting their attacks, lifting curses, or transforming his canaries back into gold dragons if overwhelming evil strikes.',
+      },
+      {
+        name: 'Aspects of Bahamut',
+        description:
+          'Bahamut rarely appears in his true form unless Tiamat or catastrophic evil threatens the realm. More often he manifests through a devoted follower as an Aspect of Bahamut—bearing only a portion of his power, yet still phenomenal.',
+      },
+      {
+        name: 'Legendary Resistance (5/Day)',
+        description: 'If Bahamut fails a saving throw, he can choose to succeed instead.',
+      },
+      {
+        name: 'Emboldening Presence',
+        description:
+          'Just being in Bahamut’s presence terrifies forces of evil while emboldening armies of the just, granting good-aligned allies within 120 feet immunity to being frightened.',
+      },
+    ],
+    actions: [
+      {
+        name: 'Multiattack',
+        description: 'Bahamut makes one Bite attack and two Claw attacks.',
+      },
+      {
+        name: 'Bite',
+        attackBonus: 19,
+        damageDice: '3d10 + 10 + 3d8',
+        damageType: 'piercing + radiant',
+        description:
+          'Melee Weapon Attack: +19 to hit, reach 20 ft., one target. Hit: 26 (3d10 + 10) piercing damage plus 13 (3d8) radiant damage.',
+      },
+      {
+        name: 'Claw',
+        attackBonus: 19,
+        damageDice: '3d6 + 10',
+        damageType: 'slashing',
+        description:
+          'Melee Weapon Attack: +19 to hit, reach 15 ft., one target. Hit: 20 (3d6 + 10) slashing damage.',
+      },
+      {
+        name: 'Ice Breath',
+        recharge: 'Recharge 5–6',
+        saveDC: 27,
+        saveAbility: 'CON',
+        damageDice: '22d8',
+        damageType: 'cold',
+        isBreathWeapon: true,
+        description:
+          'Bahamut exhales an incredibly cold blast of air in a 150-foot cone that extinguishes even dragon fire and freezes anything in its path (DC 27 Constitution save, 99 [22d8] cold damage on a fail, or half on a success).',
+      },
+      {
+        name: 'Gaseous Breath',
+        recharge: 'Shares Breath Recharge',
+        saveDC: 27,
+        saveAbility: 'CON',
+        isBreathWeapon: true,
+        description:
+          'Bahamut exhales a shimmering magical mist in a 120-foot cone that briefly transforms creatures it reaches into harmless gas—shielding endangered allies from harm or peacefully preventing foes from attacking.',
+      },
+      {
+        name: 'Disintegration Breath',
+        recharge: 'Shares Breath Recharge',
+        saveDC: 27,
+        saveAbility: 'DEX',
+        damageDice: '18d10 + 40',
+        damageType: 'force',
+        isSignaturePower: true,
+        description:
+          'Bahamut fires a devastating blue beam of pure celestial light in a 150-foot line that destroys everything it touches. Each creature in the line must make a DC 27 Dexterity saving throw, taking 139 (18d10 + 40) force damage on a failed save (reduced to dust if dropped to 0 HP), or half on a success.',
+      },
+    ],
+    legendaryActionIntro:
+      'Bahamut can take 3 legendary actions, choosing from the options below at the end of another creature\'s turn.',
+    legendaryActions: [
+      { name: 'Radiant Blessing', cost: 1, description: 'Bahamut heals one ally within 120 feet for 40 hit points and lifts one curse or condition affecting them.' },
+      { name: 'Platinum Wing Surge', cost: 2, description: 'Bahamut beats his aurora-lit wings, dealing 21 (3d6 + 10) radiant bludgeoning damage to foes within 20 feet (DC 27 DEX save or knocked prone).' },
+      { name: 'Summon the Seven Canaries', cost: 3, description: 'Golden starlight flares around Bahamut as his seven canary companions briefly manifest in draconic radiance, bolstering all allies’ attacks until his next turn.' },
+    ],
+    lairActions: [
+      'Light refracts through the colossal gemstone windows of Mount Celestia, cleansing all hostile spells and curses in a 60-foot radius.',
+      'The mithral walls resonate with celestial harmony; evil creatures within 120 feet must succeed on a DC 22 Wisdom saving throw or be stunned with awe until initiative count 20 next round.',
+    ],
+    regionalEffects: [
+      'Clouds surrounding the palace of Mount Celestia shimmer with gentle platinum aurora and golden sunlight.',
+      'Seven golden songbirds frequently perch near travelers of pure heart, guiding lost heroes toward sanctuary.',
+      'Evil creatures approaching the platinum dragon’s sanctum feel an overwhelming urge to lay down their weapons.',
+    ],
+    lore: 'The legendary and majestic King of Good Dragons, revered by all metallic dragons and worshipped across worlds as the sworn nemesis of Tiamat. Dwelling in another dimension on Mount Celestia inside a palace forged entirely from his hoard—with mithral walls and colossal windows of pure gemstones—Bahamut often walks the mortal realm disguised as a frail old man accompanied by seven yellow canaries that are secretly Ancient Gold Dragons.',
+    visual: {
+      primaryColor: '#d8e3f0',
+      secondaryColor: '#667a94',
+      bellyColor: '#f5f9ff',
+      membraneColor: '#4c5e78',
+      hornColor: '#c0d6eb',
+      eyeColor: '#38bdf8',
+      breathColor: '#38bdf8',
+      breathSecondaryColor: '#e0f2fe',
+      rimLightColor: '#7dd3fc',
+      bgTint: '#0b101a',
+      metalness: 0.96,
+      roughness: 0.12,
+      clearcoat: 1.0,
+      iridescence: 0.85,
+      emissiveTint: '#163554',
+      emissiveIntensity: 0.28,
+      hornStyle: 'platinum-crest',
+      tailTip: 'fin',
+      biome: 'celestia',
+      breathShape: 'line',
+      neckLength: 1.18,
+      bulk: 1.12,
+      wingspan: 1.24,
+      crestHeight: 1.38,
+      isGemFloating: false,
+      membraneEmissiveTint: '#1b4a69',
     },
   },
 ];

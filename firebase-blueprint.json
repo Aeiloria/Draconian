@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private authenticated user anchor document for Draconomicon 3D.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "DragonNote": {
+      "title": "Dragon Campaign Note",
+      "description": "Per-dragon campaign notes, encounter status, favorite flag, and last observed mood.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dragonId": {
+          "type": "string",
+          "description": "Canonical dragon identifier (e.g., red, topaz, bahamut).",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "campaignNotes": {
+          "type": "string",
+          "description": "Dungeon Master campaign notes for this dragon.",
+          "maxLength": 4000
+        },
+        "encounterStatus": {
+          "type": "string",
+          "description": "Campaign relationship status with this dragon.",
+          "enum": ["unmet", "parleyed", "allied", "hostile", "defeated"]
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the dragon is starred in the user's campaign roster."
+        },
+        "lastMood": {
+          "type": "string",
+          "description": "Last triggered behavioral mood for this dragon.",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the note was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the note was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dragonId",
+        "campaignNotes",
+        "encounterStatus",
+        "isFavorite",
+        "lastMood",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceLink": {
+      "title": "Google Workspace Link",
+      "description": "Reference to a Google Drive file, Google Sheet, or Google Doc linked to a dragon.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dragonId": {
+          "type": "string",
+          "description": "Canonical dragon identifier associated with this file.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "fileId": {
+          "type": "string",
+          "description": "Google Drive file ID.",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Display title of the linked Google Workspace file.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fileKind": {
+          "type": "string",
+          "description": "Type of Google Workspace resource.",
+          "enum": ["drive", "sheet", "doc"]
+        },
+        "webUrl": {
+          "type": "string",
+          "description": "HTTPS Google Drive/Docs/Sheets URL.",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https://(docs|drive)\\.google\\.com/.*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the link was pinned."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the link was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dragonId",
+        "fileId",
+        "fileName",
+        "fileKind",
+        "webUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private root profile document for each authenticated user."
+    },
+    "/users/{userId}/dragonNotes/{dragonId}": {
+      "schema": { "$ref": "#/entities/DragonNote" },
+      "description": "User-scoped campaign notes, encounter statuses, and favorites keyed by dragon ID."
+    },
+    "/users/{userId}/workspaceLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/WorkspaceLink" },
+      "description": "User-scoped references to pinned Google Drive, Google Sheets, and Google Docs files."
+    }
+  }
+}

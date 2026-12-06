@@ -263,20 +263,25 @@ export function buildDragon3D(spec: DragonSpec, maxAnisotropy: number): DragonRi
 
   const textures = createDragonTextures(family, visual, maxAnisotropy);
 
+  const isCrystalline = family === 'gem' || visual.isGemFloating;
+  const scaleOpacity = visual.scaleOpacity ?? 1.0;
+
   // 1. Primary Armored Scale Material (Physical PBR with clearcoat/iridescence/metalness)
   const scaleMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       map: textures.scaleMap,
       bumpMap: textures.scaleBump,
-      bumpScale: family === 'gem' ? 0.09 : 0.065,
+      bumpScale: isCrystalline ? 0.09 : 0.065,
       metalness: visual.metalness,
       roughness: visual.roughness,
       clearcoat: visual.clearcoat,
-      clearcoatRoughness: family === 'gem' ? 0.08 : 0.24,
+      clearcoatRoughness: isCrystalline ? 0.06 : 0.22,
       iridescence: visual.iridescence,
-      iridescenceIOR: 1.45,
-      anisotropy: family === 'metallic' ? 0.6 : 0,
+      iridescenceIOR: 1.48,
+      anisotropy: family === 'metallic' || (family === 'legendary' && !isCrystalline) ? 0.65 : 0,
+      transparent: scaleOpacity < 1,
+      opacity: scaleOpacity,
       emissive: new THREE.Color(visual.emissiveTint),
       emissiveIntensity: visual.emissiveIntensity,
     }),
@@ -289,29 +294,31 @@ export function buildDragon3D(spec: DragonSpec, maxAnisotropy: number): DragonRi
       map: textures.bellyMap,
       metalness: Math.max(0, visual.metalness - 0.3),
       roughness: Math.min(0.88, visual.roughness + 0.3),
+      transparent: scaleOpacity < 1,
+      opacity: scaleOpacity < 1 ? Math.min(1, scaleOpacity + 0.14) : 1,
     }),
   );
 
   // 3. Wing Membrane Material (leathery matte contrast or translucent crystal)
-  const memOpacity = visual.membraneOpacity ?? (family === 'gem' ? 0.86 : 1.0);
+  const memOpacity = visual.membraneOpacity ?? (isCrystalline ? 0.86 : 1.0);
   const membraneMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
       map: textures.membraneMap,
       side: THREE.DoubleSide,
-      metalness: family === 'metallic' ? 0.32 : family === 'gem' ? 0.22 : 0.04,
-      roughness: family === 'gem' ? 0.14 : Math.min(0.85, visual.roughness + 0.35),
-      clearcoat: family === 'gem' ? 0.92 : 0.08,
-      iridescence: family === 'gem' ? 0.78 : 0,
-      transparent: family === 'gem' || memOpacity < 1,
+      metalness: family === 'metallic' ? 0.32 : isCrystalline ? 0.22 : 0.08,
+      roughness: isCrystalline ? 0.14 : Math.min(0.85, visual.roughness + 0.35),
+      clearcoat: isCrystalline ? 0.92 : family === 'legendary' ? 0.45 : 0.08,
+      iridescence: isCrystalline ? 0.78 : family === 'legendary' ? 0.7 : 0,
+      transparent: isCrystalline || memOpacity < 1,
       opacity: memOpacity,
       depthWrite: memOpacity >= 0.82,
       emissive: visual.membraneEmissiveTint
         ? new THREE.Color(visual.membraneEmissiveTint)
-        : family === 'gem'
+        : isCrystalline
           ? new THREE.Color(visual.emissiveTint)
           : new THREE.Color(0x000000),
-      emissiveIntensity: visual.membraneEmissiveTint ? 0.42 : family === 'gem' ? 0.35 : 0,
+      emissiveIntensity: visual.membraneEmissiveTint ? 0.42 : isCrystalline ? 0.35 : 0,
     }),
   );
 
@@ -319,12 +326,12 @@ export function buildDragon3D(spec: DragonSpec, maxAnisotropy: number): DragonRi
   const hornMat = trackMat(
     new THREE.MeshPhysicalMaterial({
       color: visual.hornColor,
-      metalness: family === 'metallic' ? 0.72 : family === 'gem' ? 0.32 : 0.15,
-      roughness: family === 'gem' ? 0.1 : 0.32,
-      clearcoat: family === 'gem' ? 1.0 : 0.3,
-      iridescence: family === 'gem' ? 0.85 : 0,
-      emissive: family === 'gem' ? new THREE.Color(visual.primaryColor) : new THREE.Color(0x000000),
-      emissiveIntensity: family === 'gem' ? 0.38 : 0,
+      metalness: family === 'metallic' ? 0.72 : isCrystalline ? 0.32 : family === 'legendary' ? 0.75 : 0.15,
+      roughness: isCrystalline ? 0.1 : 0.3,
+      clearcoat: isCrystalline || family === 'legendary' ? 1.0 : 0.3,
+      iridescence: isCrystalline || family === 'legendary' ? 0.85 : 0,
+      emissive: isCrystalline ? new THREE.Color(visual.primaryColor) : new THREE.Color(0x000000),
+      emissiveIntensity: isCrystalline ? 0.38 : 0,
     }),
   );
 
@@ -1428,6 +1435,125 @@ function addSpeciesHeadFeatures(
           speed: 2.4 + (i % 3) * 0.35,
         });
       }
+      break;
+    }
+
+    case 'ninefold-crown': {
+      // Io, the Ninefold Dragon: Towering lyre-curved cosmic twin horns + dramatic 7-spike royal thorn crown (compendium p. 70)
+      for (const s of [-1, 1]) {
+        // Colossal sweeping lyre-curved primary horns
+        addHorn(
+          [
+            new THREE.Vector3(s * 0.18, 0.22, -0.02),
+            new THREE.Vector3(s * 0.46, 0.56, -0.44),
+            new THREE.Vector3(s * 0.62, 0.96, -0.96),
+            new THREE.Vector3(s * 0.48, 1.38, -1.42),
+          ],
+          0.095,
+          0.014,
+        );
+        // Secondary flared cheek horns
+        addHorn(
+          [
+            new THREE.Vector3(s * 0.24, 0.04, 0.02),
+            new THREE.Vector3(s * 0.54, 0.08, -0.34),
+            new THREE.Vector3(s * 0.74, 0.02, -0.74),
+          ],
+          0.058,
+          0.008,
+        );
+        // Lower jawline thorn spikes
+        addHorn(
+          [
+            new THREE.Vector3(s * 0.2, -0.06, 0.06),
+            new THREE.Vector3(s * 0.44, -0.14, -0.26),
+            new THREE.Vector3(s * 0.52, -0.22, -0.54),
+          ],
+          0.04,
+          0.006,
+          hornMat,
+          jawGroup,
+        );
+      }
+      // Central radiating seven-point cosmic thorn crown between the great horns
+      for (let i = 0; i < 5; i++) {
+        const frac = (i / 4) * 2 - 1;
+        const height = 0.88 - Math.abs(frac) * 0.22;
+        addHorn(
+          [
+            new THREE.Vector3(frac * 0.16, 0.22, -0.08),
+            new THREE.Vector3(frac * 0.28, 0.22 + height * 0.55, -0.45),
+            new THREE.Vector3(frac * 0.34, 0.22 + height, -0.82),
+          ],
+          0.046,
+          0.007,
+        );
+      }
+      break;
+    }
+
+    case 'platinum-crest': {
+      // Bahamut, the Platinum Dragon: Swept celestial fin-crest, twin imperial platinum horns & spiked jaw frills (compendium p. 86)
+      for (const s of [-1, 1]) {
+        // Sweeping royal platinum primary horns curving high & back
+        addHorn(
+          [
+            new THREE.Vector3(s * 0.16, 0.21, -0.02),
+            new THREE.Vector3(s * 0.34, 0.48, -0.44),
+            new THREE.Vector3(s * 0.44, 0.72, -0.96),
+            new THREE.Vector3(s * 0.38, 0.88, -1.36),
+          ],
+          0.082,
+          0.012,
+        );
+        // Swept celestial cheek-fin spines (3 tiered swept blades per cheek)
+        for (let k = 0; k < 3; k++) {
+          const yOff = 0.08 - k * 0.095;
+          const flare = 0.32 + k * 0.11;
+          addHorn(
+            [
+              new THREE.Vector3(s * 0.22, yOff, -0.02),
+              new THREE.Vector3(s * (0.32 + flare * 0.5), yOff - 0.02, -0.34 - k * 0.06),
+              new THREE.Vector3(s * (0.28 + flare), yOff - 0.04, -0.74 - k * 0.08),
+            ],
+            0.042,
+            0.007,
+          );
+        }
+        // Sculpted lower chin / jaw beard spikes
+        addHorn(
+          [
+            new THREE.Vector3(s * 0.14, -0.06, 0.14),
+            new THREE.Vector3(s * 0.22, -0.2, -0.1),
+            new THREE.Vector3(s * 0.26, -0.28, -0.34),
+          ],
+          0.032,
+          0.006,
+          hornMat,
+          jawGroup,
+        );
+      }
+      // Tall scalloped dorsal platinum head-crest running cleanly down the crown
+      const crestShape = new THREE.Shape();
+      crestShape.moveTo(0, 0.18);
+      crestShape.lineTo(-0.22, 0.56);
+      crestShape.quadraticCurveTo(-0.46, 0.48, -0.68, 0.74);
+      crestShape.quadraticCurveTo(-0.92, 0.56, -1.16, 0.54);
+      crestShape.lineTo(-0.88, 0.14);
+      crestShape.closePath();
+      const crestGeo = trackGeo(
+        new THREE.ExtrudeGeometry(crestShape, {
+          depth: 0.034,
+          bevelEnabled: true,
+          bevelSize: 0.008,
+          bevelThickness: 0.008,
+        }),
+      );
+      crestGeo.rotateY(Math.PI / 2);
+      crestGeo.translate(-0.017, 0, 0);
+      const crestMesh = new THREE.Mesh(crestGeo, hornMat);
+      crestMesh.castShadow = true;
+      headGroup.add(crestMesh);
       break;
     }
   }

@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDragonId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 40 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprints (synchronized verbatim with firebase-blueprint.json)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDragonNote(data, userId, dragonId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'dragonId',
+          'campaignNotes',
+          'encounterStatus',
+          'isFavorite',
+          'lastMood',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'dragonId',
+          'campaignNotes',
+          'encounterStatus',
+          'isFavorite',
+          'lastMood',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.dragonId is string
+        && data.dragonId == dragonId
+        && isValidDragonId(data.dragonId)
+        && data.campaignNotes is string
+        && data.campaignNotes.size() <= 4000
+        && data.encounterStatus is string
+        && data.encounterStatus in ['unmet', 'parleyed', 'allied', 'hostile', 'defeated']
+        && data.isFavorite is bool
+        && data.lastMood is string
+        && data.lastMood.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceLink(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'dragonId',
+          'fileId',
+          'fileName',
+          'fileKind',
+          'webUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'dragonId',
+          'fileId',
+          'fileName',
+          'fileKind',
+          'webUrl',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.dragonId is string
+        && isValidDragonId(data.dragonId)
+        && data.fileId is string
+        && data.fileId.size() >= 1
+        && data.fileId.size() <= 160
+        && data.fileId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 200
+        && data.fileKind is string
+        && data.fileKind in ['drive', 'sheet', 'doc']
+        && data.webUrl is string
+        && data.webUrl.size() >= 1
+        && data.webUrl.size() <= 500
+        && data.webUrl.matches('^https://(docs|drive)\\.google\\.com/.*$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: Private User Profiles (PII isolated, zero enumeration)
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Collection 2: Per-Dragon Campaign Notes
+      match /dragonNotes/{dragonId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDragonId(dragonId)
+          && parentUserExists(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDragonId(dragonId)
+          && isValidDragonNote(incoming(), userId, dragonId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDragonId(dragonId)
+          && isValidDragonNote(incoming(), userId, dragonId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dragonId == existing().dragonId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'campaignNotes',
+              'encounterStatus',
+              'isFavorite',
+              'lastMood',
+              'updatedAt'
+            ])
+          )
+          && parentUserExists(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidDragonId(dragonId)
+          && parentUserExists(userId);
+      }
+
+      // Collection 3: Pinned Google Workspace Links
+      match /workspaceLinks/{linkId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(linkId)
+          && parentUserExists(userId);
+
+        allow list: if isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(linkId)
+          && isValidWorkspaceLink(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(linkId)
+          && isValidWorkspaceLink(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().fileId == existing().fileId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dragonId',
+            'fileName',
+            'fileKind',
+            'webUrl',
+            'updatedAt'
+          ])
+          && parentUserExists(userId);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(linkId)
+          && parentUserExists(userId);
+      }
+    }
+  }
+}

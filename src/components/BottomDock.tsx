@@ -1,4 +1,7 @@
 import {
+  AlertTriangle,
+  BookOpen,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -7,9 +10,11 @@ import {
   Maximize2,
   Moon,
   RotateCw,
+  X,
   Zap,
 } from 'lucide-react';
 import type { DragonSpec } from '../data/dragons';
+import type { DragonFieldInteraction } from '../data/dragonInteractions';
 import type { CameraPresetId, RestState } from '../three/DragonStage';
 
 interface BottomDockProps {
@@ -29,6 +34,12 @@ interface BottomDockProps {
   restState: RestState;
   restLabel: string;
   onToggleRest: () => void;
+  fieldInteractions: DragonFieldInteraction[];
+  activeInteractionId: string | null;
+  activeReaction: DragonFieldInteraction | null;
+  onTriggerFieldInteraction: (interaction: DragonFieldInteraction) => void;
+  onDismissReaction: () => void;
+  onOpenFieldGuide: () => void;
   collapsed: boolean;
   onToggleCollapsed: () => void;
   statBlockOpen: boolean;
@@ -60,11 +71,19 @@ export function BottomDock({
   restState,
   restLabel,
   onToggleRest,
+  fieldInteractions,
+  activeInteractionId,
+  activeReaction,
+  onTriggerFieldInteraction,
+  onDismissReaction,
+  onOpenFieldGuide,
   collapsed,
   onToggleCollapsed,
   statBlockOpen,
 }: BottomDockProps) {
   const isRestingOrGoing = restState === 'resting' || restState === 'to-rest';
+  const isPositiveReaction = activeReaction?.kind === 'do';
+
   return (
     <div
       className={`fixed bottom-4 z-20 transition-all duration-200 ease-out pointer-events-none ${
@@ -73,6 +92,72 @@ export function BottomDock({
           : 'left-1/2 -translate-x-1/2 w-[min(940px,94vw)]'
       }`}
     >
+      {/* Non-occluding Reaction Caption anchored cleanly above the dock */}
+      {activeReaction && (
+        <div className="flex justify-center mb-2 pointer-events-auto">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`w-[min(640px,100%)] bg-[#11131a]/96 rounded-xl px-4 py-3 shadow-2xl border ${
+              isPositiveReaction ? 'border-[#6ee7b7]/35' : 'border-[#f87171]/40'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0 text-xs">
+                {isPositiveReaction ? (
+                  <Check className="w-3.5 h-3.5 text-[#6ee7b7] shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle
+                    className="w-3.5 h-3.5 text-[#fca5a5] shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={`font-semibold uppercase tracking-wider shrink-0 ${
+                    isPositiveReaction ? 'text-[#6ee7b7]' : 'text-[#fca5a5]'
+                  }`}
+                >
+                  {isPositiveReaction ? 'Do' : "Don't"}
+                </span>
+                <span aria-hidden="true" className="text-white/25 shrink-0">
+                  ·
+                </span>
+                <span className="font-medium text-[#f4efe4] truncate">{activeReaction.title}</span>
+                <span aria-hidden="true" className="text-white/25 hidden sm:inline shrink-0">
+                  ·
+                </span>
+                <span className="text-[#a8a399] hidden sm:inline whitespace-nowrap shrink-0">
+                  Mood: {activeReaction.mood}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onOpenFieldGuide}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#d4a559] hover:text-[#f4efe4] bg-[#1a1e29] hover:bg-[#252a38] rounded-md border border-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d4a559]"
+                >
+                  <BookOpen className="w-3 h-3" aria-hidden="true" />
+                  <span>Field Guide</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismissReaction}
+                  aria-label="Dismiss dragon reaction"
+                  className="w-7 h-7 flex items-center justify-center rounded-md text-[#9e9990] hover:text-[#f4efe4] hover:bg-white/8 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d4a559]"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#dbd6cc]">
+              {activeReaction.reactionCaption}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Attached collapse/expand handle on top edge of dock */}
       <div className="flex justify-center mb-1.5 pointer-events-auto">
         <button
@@ -98,10 +183,12 @@ export function BottomDock({
       {/* Collapsible unified dock body */}
       <div
         className={`pointer-events-auto overflow-hidden transition-all duration-200 ease-out ${
-          collapsed ? 'max-h-0 opacity-0 translate-y-4 pointer-events-none' : 'max-h-[260px] opacity-100 translate-y-0'
+          collapsed
+            ? 'max-h-0 opacity-0 translate-y-4 pointer-events-none'
+            : 'max-h-[420px] opacity-100 translate-y-0'
         }`}
       >
-        <div className="bg-[#11131a]/96 border border-white/12 rounded-xl p-3.5 space-y-3 shadow-2xl">
+        <div className="bg-[#11131a]/96 border border-white/12 rounded-xl p-3.5 space-y-2.5 shadow-2xl">
           {/* Row 1: Dragon Switcher Rail */}
           <div className="flex items-center gap-2">
             <button
@@ -152,7 +239,7 @@ export function BottomDock({
           </div>
 
           {/* Row 2: Camera Presets & Interactive Dragon Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-white/8">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-white/8">
             {/* Camera Presets */}
             <div className="flex items-center gap-1 bg-[#181b24] p-1 rounded-lg border border-white/8">
               {CAMERA_OPTIONS.map((cam) => {
@@ -239,8 +326,59 @@ export function BottomDock({
               </button>
             </div>
           </div>
+
+          {/* Row 3: Dragon-Specific Do & Don't Primary Behavioral Interactions */}
+          <div
+            role="group"
+            aria-label={`${selectedDragon.name} Do and Don't interactions`}
+            className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 pt-2.5 border-t border-white/8"
+          >
+            {fieldInteractions.map((item) => {
+              const isDo = item.kind === 'do';
+              const isActive = activeInteractionId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onTriggerFieldInteraction(item)}
+                  aria-pressed={isActive}
+                  title={`${isDo ? 'Do' : "Don't"} (${item.shortcut}): ${item.title} ${item.detail}`}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors min-w-0 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d4a559] ${
+                    isDo
+                      ? isActive
+                        ? 'bg-[#162821] border-[#6ee7b7]/65 text-[#f4efe4]'
+                        : 'bg-[#141c1d] hover:bg-[#182522] border-[#6ee7b7]/22 hover:border-[#6ee7b7]/45 text-[#dad5cb]'
+                      : isActive
+                        ? 'bg-[#2b171d] border-[#f87171]/65 text-[#f4efe4]'
+                        : 'bg-[#1d161b] hover:bg-[#261920] border-[#f87171]/24 hover:border-[#f87171]/45 text-[#dad5cb]'
+                  }`}
+                >
+                  {isDo ? (
+                    <Check className="w-3.5 h-3.5 text-[#6ee7b7] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle
+                      className="w-3.5 h-3.5 text-[#fca5a5] shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className={`text-[11px] font-semibold shrink-0 ${
+                      isDo ? 'text-[#6ee7b7]' : 'text-[#fca5a5]'
+                    }`}
+                  >
+                    {isDo ? 'Do:' : "Don't:"}
+                  </span>
+                  <span className="truncate font-medium">{item.dockLabel}</span>
+                  <span className="ml-auto pl-1 font-mono text-[10px] text-[#7c7870] hidden sm:inline shrink-0">
+                    {item.shortcut}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
   );
 }
+

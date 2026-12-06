@@ -31,6 +31,9 @@ export function getRestingObjectLabel(dragonId: string): string {
     emerald: 'Runic Jade Archive Slab',
     sapphire: 'Tactical Command Bastion',
     topaz: 'Driftwood & Amber Nest',
+    fyrnanth: 'Scrying Crag & Fate-Orb',
+    io: 'Ninefold Planar Disk',
+    bahamut: 'Mithral & Gemstone Dais',
   };
   return labels[dragonId] || 'Dragon Perch';
 }
@@ -52,7 +55,8 @@ export function createRestingObject(spec: DragonSpec): RestingObjectAssembly {
   };
 
   const label = getRestingObjectLabel(spec.id);
-  const isFloating = spec.id === 'amethyst' || spec.id === 'crystal';
+  const isFloating =
+    spec.id === 'amethyst' || spec.id === 'crystal' || spec.id === 'io' || spec.id === 'bahamut';
   let restHeight = 0.72;
 
   // Inner animated holder (allows levitating slabs for Gem dragons to hover gently)
@@ -477,6 +481,170 @@ export function createRestingObject(spec: DragonSpec): RestingObjectAssembly {
         sh.position.set(Math.cos(a) * 1.65, restHeight + 0.05, Math.sin(a) * 1.65);
         sh.rotation.set(Math.sin(a) * 0.25, a, -Math.cos(a) * 0.25);
         contentGroup.add(sh);
+      }
+      break;
+    }
+
+    case 'fyrnanth': {
+      // Scrying Crag & Fate-Orb: Dark frost-dusted basalt crag ledge with a luminous icy-blue crystal ball (compendium p. 68)
+      restHeight = 0.84;
+      const cragMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#1b2029', roughness: 0.86, metalness: 0.14 }),
+      );
+      const frostCapMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#cde8fa',
+          roughness: 0.16,
+          metalness: 0.1,
+          clearcoat: 1.0,
+        }),
+      );
+      const orbMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#7dd3fc',
+          emissive: '#38bdf8',
+          emissiveIntensity: 1.15,
+          roughness: 0.05,
+          metalness: 0.12,
+          clearcoat: 1.0,
+          transparent: true,
+          opacity: 0.9,
+        }),
+      );
+      const orbCoreMat = trackMat(new THREE.MeshBasicMaterial({ color: '#f0f9ff' }));
+
+      const rockBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.75, 2.25, 1.28, 7)), cragMat);
+      rockBase.position.y = 0.1;
+      rockBase.castShadow = true;
+      rockBase.receiveShadow = true;
+      const frostTop = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.68, 1.82, 0.18, 9)), frostCapMat);
+      frostTop.position.y = 0.76;
+      frostTop.receiveShadow = true;
+      contentGroup.add(rockBase, frostTop);
+
+      // Glowing Fate-Finder crystal ball nestled in a dark stone cradle on the rim
+      const cradle = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.46, 0.56, 0.34, 8)), cragMat);
+      cradle.position.set(1.38, 0.85, 0.82);
+      const orb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.48, 20, 20)), orbMat);
+      orb.position.set(1.38, 1.32, 0.82);
+      const innerSpire = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.14, 0.42, 6)), orbCoreMat);
+      innerSpire.position.set(1.38, 1.32, 0.82);
+      const orbGlow = new THREE.PointLight('#38bdf8', 2.4, 8, 1.6);
+      orbGlow.position.set(1.38, 1.4, 0.82);
+      contentGroup.add(cradle, orb, innerSpire, orbGlow);
+      break;
+    }
+
+    case 'io': {
+      // Ninefold Planar Disk: Levitating obsidian-platinum disk ringed with 9 prismatic gemstones representing all dragon colors
+      restHeight = 1.04;
+      const diskMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#171d33', roughness: 0.24, metalness: 0.75 }),
+      );
+      const rimGoldMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#e5be67', roughness: 0.18, metalness: 0.94 }),
+      );
+      const keelMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#a5b4fc',
+          emissive: '#6366f1',
+          emissiveIntensity: 1.0,
+          roughness: 0.1,
+          clearcoat: 1.0,
+        }),
+      );
+
+      const disk = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.9, 1.45, 0.44, 36)), diskMat);
+      disk.position.y = 0.82;
+      disk.castShadow = true;
+      disk.receiveShadow = true;
+      const rim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.9, 0.075, 8, 36)), rimGoldMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 1.0;
+      const keel = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.72, 0.85, 9)), keelMat);
+      keel.rotation.x = Math.PI;
+      keel.position.y = 0.15;
+      contentGroup.add(disk, rim, keel);
+
+      // Nine luminous gemstones of every dragon hue around the rim
+      const nineColors = [
+        '#ef4444', '#38bdf8', '#22c55e', '#f59e0b', '#e2e8f0',
+        '#c084fc', '#f472b6', '#10b981', '#facc15',
+      ];
+      const gemGeo = trackGeo(new THREE.OctahedronGeometry(0.16, 0));
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const gMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: nineColors[i],
+            emissive: nineColors[i],
+            emissiveIntensity: 1.15,
+            roughness: 0.12,
+            metalness: 0.3,
+          }),
+        );
+        const gem = new THREE.Mesh(gemGeo, gMat);
+        gem.position.set(Math.cos(a) * 1.76, 1.12, Math.sin(a) * 1.76);
+        contentGroup.add(gem);
+      }
+      break;
+    }
+
+    case 'bahamut': {
+      // Mithral & Gemstone Dais: Levitating Mount Celestia terrace forged from gleaming mithral & huge radiant gemstones
+      restHeight = 1.02;
+      const mithralMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#dce8f5',
+          roughness: 0.14,
+          metalness: 0.94,
+          clearcoat: 1.0,
+          iridescence: 0.65,
+        }),
+      );
+      const goldTrimMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#f3cb68', roughness: 0.18, metalness: 0.92 }),
+      );
+      const keelMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#7dd3fc',
+          emissive: '#38bdf8',
+          emissiveIntensity: 1.1,
+          roughness: 0.08,
+          clearcoat: 1.0,
+        }),
+      );
+
+      const terrace = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.9, 1.4, 0.48, 12)), mithralMat);
+      terrace.position.y = 0.78;
+      terrace.castShadow = true;
+      terrace.receiveShadow = true;
+      const ring = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.88, 0.075, 8, 36)), goldTrimMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 1.0;
+      const keel = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.75, 0.9, 8)), keelMat);
+      keel.rotation.x = Math.PI;
+      keel.position.y = 0.12;
+      contentGroup.add(terrace, ring, keel);
+
+      // Six radiant cathedral gemstones inlaid around the mithral terrace + golden canary perch orbs
+      const jewelHues = ['#38bdf8', '#fde047', '#34d399', '#f472b6', '#60a5fa', '#fbbf24'];
+      const jewelGeo = trackGeo(new THREE.OctahedronGeometry(0.18, 0));
+      jewelGeo.scale(0.78, 1.65, 0.78);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const jMat = trackMat(
+          new THREE.MeshPhysicalMaterial({
+            color: jewelHues[i],
+            emissive: jewelHues[i],
+            emissiveIntensity: 0.95,
+            roughness: 0.08,
+            clearcoat: 1.0,
+          }),
+        );
+        const j = new THREE.Mesh(jewelGeo, jMat);
+        j.position.set(Math.cos(a) * 1.74, 1.14, Math.sin(a) * 1.74);
+        contentGroup.add(j);
       }
       break;
     }

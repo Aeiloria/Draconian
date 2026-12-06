@@ -13,7 +13,10 @@ export type SignatureEffectType =
   | 'blistering-gale'
   | 'repulsion-wave'
   | 'slowing-gas'
-  | 'slumbering-mirage';
+  | 'slumbering-mirage'
+  | 'fate-crystal-orb'
+  | 'ninefold-convergence'
+  | 'disintegration-beam';
 
 export interface SignaturePowerSpec {
   name: string;
@@ -493,80 +496,80 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
   // =========================================================================
   gold: {
     signaturePower: {
-      name: 'Foresight Aura',
-      category: 'Signature Lair Power',
+      name: 'Weakening Breath',
+      category: 'Compendium Special Power',
       description:
-        'The dragon parts the veil of time in shimmering golden rings, granting prophetic clarity while banishing hostile threats into serene golden mist.',
+        'In addition to fire hot enough to melt metal into slag, gold dragons exhale powerful golden energy that magically weakens everyone in their path, making it hard for foes to fight back against their majestic might.',
       effectType: 'foresight-aura',
       primaryColor: '#fbbf24',
       secondaryColor: '#fef9c3',
-      saveDC: 15,
-      saveAbility: 'CHA',
+      saveDC: 24,
+      saveAbility: 'STR',
     },
     fieldGuide: {
       doThis: [
         {
-          title: 'Speak with utter honesty.',
+          title: 'Look for the mists.',
           detail:
-            'Gold dragons sense deceit effortlessly and value truth above flattery. State your quest plainly, even when your own past holds mistakes.',
+            'Shimmering mists tend to appear in regions where gold dragons have built a lair. It’s a beautiful display and also a subtle hint that an area is under the dragon’s protection.',
         },
         {
-          title: 'Bring pearls or worthy causes.',
+          title: 'Gift them with wealth.',
           detail:
-            'Gold dragons dine on pearls and gems, and they gladly lend counsel or protection to heroes opposing genuine tyranny or fiendish corruption.',
+            'Gold dragons can eat just about anything, but their preferred diet consists of gems and pearls. A large enough offering may gain their favor, if you absolutely need it.',
         },
       ],
       dontDoThis: [
         {
-          title: 'Don’t assume the hermit is mortal.',
+          title: 'Don’t try to surprise them.',
           detail:
-            'Gold dragons frequently walk among mortals in humble disguises to test their character. Treating strangers with contempt ruins your audience before it begins.',
+            'Older gold dragons can see glimpses of the future, so it’s almost impossible to sneak up or ambush them.',
         },
         {
-          title: 'Don’t waste their counsel on petty feuds.',
+          title: 'Don’t expect them to be your ally.',
           detail:
-            'Reserved and contemplative, gold dragons guard the realm against existential evil and have little patience for greedy mercenaries.',
+            'Gold dragons are a positive force in the world, but they rarely team up with others, preferring to go about their virtuous tasks in secret. Leave them to their mission and know that it is being done for the greater good.',
         },
       ],
     },
     encounter: {
-      title: 'The Lotus Pool Audience',
-      setting: 'Mist-veiled highland marble colonnade · Golden sunrise',
+      title: 'Behind the Sparkling Waterfall',
+      setting: 'Mist-shrouded highland sanctuary behind a shimmering waterfall · Golden dawn',
       paragraphs: [
-        'Golden ripples spread across the still reflection pool as the elderly monk who guided you up the mountain dissolves into blinding light—revealing the whiskered majesty of Aurion, an ancient gold dragon.',
-        '"You seek my blessing to break the siege of Highwatch," Aurion speaks softly, golden mist drifting over the braziers. "Yet the lord you serve hoards grain while his borders starve. Tell me truly: whom do you really fight for?"',
+        'Banks of shimmering golden mist drift across the hidden lagoon—an unmistakable sign of a gold dragon’s protected territory. Beyond the sparkling waterfall curtain, an elderly pilgrim in modest robes steps aside as molten radiance reveals the solemn, whiskered majesty of Aurion, an ancient gold dragon.',
+        '"You did not stumble upon this secret refuge by chance," Aurion speaks softly, eyes already knowing the questions you came to ask. "I wage my war against the shadow cult alone. Tell me swiftly why mortals seek my hidden sanctuary."',
       ],
       question:
-        'How will you answer Aurion’s test of character?',
+        'How will you petition this somber, secretive guardian?',
       choices: [
         {
-          id: 'swear-people',
-          label: 'Pledge to protect the townsfolk—and hold the lord accountable after',
+          id: 'gift-pearls',
+          label: 'Present an offering of gleaming pearls and gems, asking only for guidance rather than an alliance',
           approach: 'Persuasion Check (DC 15)',
           check: { skill: 'Persuasion', dc: 15, bonus: 6 },
           successOutcome:
-            'Aurion’s golden rings flare with prophetic approval. Bestowing a blessing of foresight upon your banner, the dragon settles serenely onto its lotus dais and promises to shatter the fiendish siege engines at dawn.',
+            'Respecting both your generous gift and your understanding of his solitary mission, Aurion settles serenely onto his gilded lotus dais and reveals the exact hour the cult’s ritual falters.',
           failureOutcome:
-            'Aurion senses unresolved doubt in your oath. The dragon grants you a ward of safe travel, but urges you to examine your heart before calling upon draconic fire.',
-          stageReaction: 'power',
-        },
-        {
-          id: 'present-pearls',
-          label: 'Offer a string of sea pearls and ask for strategic prophecy',
-          approach: 'Insight Check (DC 16)',
-          check: { skill: 'Insight', dc: 16, bonus: 5 },
-          successOutcome:
-            'Accepting the gesture of respect, Aurion gazes into the reflection pool and reveals a secret mountain postern that lets your party evacuate every citizen without bloodshed.',
-          failureOutcome:
-            'Aurion gently refuses the gift, reminding you that wisdom is earned through righteous intent rather than payment.',
+            'Aurion accepts your courtesy with quiet dignity, warning you to keep his lair’s location secret while granting you safe passage through the golden mists.',
           stageReaction: 'rest',
         },
         {
-          id: 'request-fire',
-          label: 'Ask Aurion to rain fire directly on the invading camp',
-          approach: 'Bold Petition',
+          id: 'honor-foresight',
+          label: 'Speak plainly without hiding your motives, honoring his prophetic sight',
+          approach: 'Insight Check (DC 16)',
+          check: { skill: 'Insight', dc: 16, bonus: 5 },
           successOutcome:
-            'Aurion inhales a warning flare of golden radiance to show the terrible cost of unleashed wrath—then agrees to weaken the enemy vanguard non-lethally so mortal courage can decide the peace.',
+            'Golden rings flare across the sanctuary as Aurion channels Weakening Breath in a demonstration of restrained might—then quietly clears the cult’s outer wards from afar so your party can save the prisoners.',
+          failureOutcome:
+            'Aurion calmly reminds you that he works in secret for the greater good, urging you to trust your own courage while he handles the deeper threat.',
+          stageReaction: 'power',
+        },
+        {
+          id: 'sneak-hoard',
+          label: 'Try to slip quietly past the waterfall toward his magically warded treasure vault',
+          approach: 'Terrible Idea',
+          successOutcome:
+            'Having foreseen your ambush minutes ago, Aurion turns effortlessly and unleashes a warning blast of metal-melting Fire Breath across the cavern arch—leaving your party scrambling back into the mist empty-handed.',
           stageReaction: 'breath',
         },
       ],
@@ -575,47 +578,47 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
 
   silver: {
     signaturePower: {
-      name: 'Blistering Gale',
-      category: 'Signature Lair Power',
+      name: 'Paralyzing Breath',
+      category: 'Compendium Special Power',
       description:
-        'The dragon weaves alpine cloud-mist into a roaring tempest ring that sweeps foes off their feet and solidifies cloud banks underfoot.',
+        'In addition to freezing icy blasts, silver dragons exhale powerful energy that magically paralyzes everyone in their path, turning aggressors into helpless targets without taking lives unnecessarily.',
       effectType: 'blistering-gale',
       primaryColor: '#e0f2fe',
       secondaryColor: '#93c5fd',
-      saveDC: 15,
-      saveAbility: 'STR',
+      saveDC: 24,
+      saveAbility: 'CON',
     },
     fieldGuide: {
       doThis: [
         {
-          title: 'Share stories of mortal history.',
+          title: 'Bring them historical items.',
           detail:
-            'Silver dragons adore mortal culture, lineage, and heroism. Sharing well-told chronicles or family histories quickly turns a wary guardian into a lifelong friend.',
+            'Silver dragons are fascinated by humanoid history, especially from civilizations that no longer exist. Bring them something from a culture they haven’t seen before and you may be able to gain their favor.',
         },
         {
-          title: 'Step boldly onto their cloud-stone.',
+          title: 'Appeal to their good nature.',
           detail:
-            'Near a silver dragon’s alpine citadel, mist becomes solid enough to walk upon. Trust the footing they sculpt for invited guests.',
+            'Silver dragons believe in justice for all creatures and instinctively want to protect the innocent. A compelling plea may sway them to aid you.',
         },
       ],
       dontDoThis: [
         {
-          title: 'Don’t bully the powerless in town.',
+          title: 'Don’t expect them to stick around.',
           detail:
-            'Silver dragons spend decades living in mortal cities in disguise. Cruelty toward an innocent villager may be witnessed directly by a silver dragon standing three paces away.',
+            'Even if a silver dragon helps you, they go through long periods building their hoards or raising their young and easily lose track of time over centuries—many mortals pass on before conversing with the same silver dragon twice.',
         },
         {
-          title: 'Don’t mistake kindness for weakness.',
+          title: 'Don’t command them.',
           detail:
-            'Though gentle and sociable, silver dragons are formidable champions who will paralyze aggressors in a heartbeat to defend their allies.',
+            'Silver dragons want to help, but that doesn’t mean they’re at your beck and call. These ancient creatures are powerful enough to destroy an entire city and make decisions for themselves.',
         },
       ],
     },
     encounter: {
       title: 'The Cloud-Walkers’ Vigil',
-      setting: 'Alabaster citadel spire above a sea of clouds · Crisp twilight',
+      setting: 'Abandoned mountaintop fortress above a sea of clouds · Crisp twilight',
       paragraphs: [
-        'Banners snap in the alpine wind as the silver dragon Argentia lands lightly on the cloud-stone terrace, frost gleaming along her sculpted metallic crest.',
+        'Banners snap in the alpine wind as the silver dragon Argentia lands lightly on the cloud-stone terrace, frost gleaming along her striking crimson-tipped crest and curated pedestals of lost mortal relics.',
         '"A dark storm marches toward the valley below," she says, eyes alight with concern. "My weather-craft can hold the blizzard back for one hour, or I can carry a strike team across the peaks—but not both."',
       ],
       question:
@@ -657,10 +660,10 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
 
   bronze: {
     signaturePower: {
-      name: 'Repulsion Wave',
-      category: 'Signature Lair Power',
+      name: 'Repulsion Breath',
+      category: 'Compendium Special Power',
       description:
-        'The dragon unleashes an expanding dome of kinetic ocean-storm force that drives hostile vessels and attackers back without lethal harm.',
+        'In addition to bolts of scorching lightning, bronze dragons exhale powerful repulsion energy that does not hurt targets directly but intensely pushes back anything in its path.',
       effectType: 'repulsion-wave',
       primaryColor: '#38bdf8',
       secondaryColor: '#f59e0b',
@@ -670,67 +673,67 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
     fieldGuide: {
       doThis: [
         {
-          title: 'Recruit them for just maritime causes.',
+          title: 'Stay calm!',
           detail:
-            'Bronze dragons are fascinated by honorable warfare and despise pirates and tyrants. Offer fair terms and a noble cause, and they may join your fleet.',
+            'Bronze dragons like to inspect travelers on the water—sometimes shape-changing into dolphins or seagulls to watch ships and crews. If you can keep your composure, they probably won’t attack.',
         },
         {
-          title: 'Watch for unusually curious sea creatures.',
+          title: 'Give them military items.',
           detail:
-            'Bronze dragons often patrol shipping lanes polymorphed into dolphins, gulls, or seals to watch passing crews before revealing themselves.',
+            'Bronze dragons are fascinated by warfare and the way humanoids gather and armor themselves for battle. Books on military history or ceremonial treasures from a great battle can help befriend them.',
         },
       ],
       dontDoThis: [
         {
-          title: 'Don’t loot shipwrecks in their cove.',
+          title: 'Don’t gather your navy.',
           detail:
-            'They salvage sunken relics to preserve maritime history. Plundering a wreck near basalt sea-stacks draws swift coastal justice.',
+            'Large fleets of ships and military operations at sea quickly attract the attention of curious bronze dragons who may join the fray just to test themselves against armored soldiers or siege weapons.',
         },
         {
-          title: 'Don’t propose dishonorable tactics.',
+          title: 'Don’t shortchange them.',
           detail:
-            'Lawful to the core, bronze dragons abandon allies who ambush civilians or break the rules of honorable combat.',
+            'Bronze dragons can sometimes be convinced to help in exchange for treasure, but make sure the terms of your barter are clearly defined and pay every coin you owe.',
         },
       ],
     },
     encounter: {
       title: 'The Corsair’s Reckoning',
-      setting: 'Basalt sea-stack grotto amidst rolling surf · Stormy dawn',
+      setting: 'Coastal cave, shipwreck ribs & surfaced coral reef · Stormy dawn',
       paragraphs: [
-        'Lightning flickers off ribbed bronze scales as Captain Thalassor—an ancient bronze dragon—surfaces beside the salvaged prow of an antique galleon. Three pirate sloops have cornered a merchant convoy outside the cove.',
-        '"I have watched those corsairs raid helpless fishing villages all season," the dragon rumbles. "Speak quickly, sailors: do you mean to capture them under maritime law, or merely sink them for plunder?"',
+        'A pod of unusually watchful dolphins vanishes beneath the surf, and moments later lightning crackles off verdigris-fringed bronze scales as Captain Thalassor rises beside a salvaged galleon prow and surfaced coral reef. Three pirate sloops have cornered a merchant convoy outside the cove.',
+        '"I noticed your fleet assembling at dawn," the bronze dragon rumbles, eyeing your ship’s naval ballistae with keen interest. "State your terms plainly, captain—if we strike a bargain to test my mettle against those raiders, I expect exact payment when the sea clears."',
       ],
       question:
-        'How will you win Thalassor’s alliance for the battle at the harbor mouth?',
+        'How will you stay composed and win Thalassor’s alliance for the battle at the harbor mouth?',
       choices: [
         {
           id: 'honorable-capture',
-          label: 'Propose disabling their rudders with repulsion waves to take prisoners',
+          label: 'Stay calm, define clear barter terms, and ask him to push raiders back with Repulsion Breath',
           approach: 'Persuasion Check (DC 15)',
           check: { skill: 'Persuasion', dc: 15, bonus: 6 },
           successOutcome:
-            'Thalassor roars with maritime approval! Unleashing a booming repulsion wave across the surf, the dragon drives the corsairs onto a safe sandbar where your crew arrests them cleanly.',
+            'Thalassor roars with maritime approval! Unleashing a booming cone of Repulsion Breath across the surf, the dragon drives the corsairs harmlessly onto a sandbar where your crew captures them cleanly.',
           failureOutcome:
-            'The corsairs turn broadside early, forcing Thalassor to shield your hull with a sweeping shockwave before driving the raiders back out to sea.',
+            'A sailor panics and fires a stray signal bolt, prompting Thalassor to sweep a cautionary wave of repulsion energy across your bow until your crew regains composure.',
           stageReaction: 'power',
         },
         {
-          id: 'salvage-share',
-          label: 'Offer the bronze dragon first pick of any historical navigation charts',
+          id: 'military-gift',
+          label: 'Offer an illustrated tome of naval tactics and a ceremonial war-pennant',
           approach: 'History Check (DC 16)',
           check: { skill: 'History', dc: 16, bonus: 5 },
           successOutcome:
-            'Delighted by the prospect of lost star-charts, Thalassor settles proudly atop the salvaged galleon prow afterward to trade tales of ancient fleets.',
+            'Fascinated by your military chronicle and ceremonial banner, Thalassor settles proudly atop his salvaged galleon prow afterward to debate siege formations and guard your harbor.',
           failureOutcome:
-            'Thalassor waves off the charts until the innocent merchants are safe, demanding action before rewards.',
+            'Thalassor inspects the tome closely, pointing out three flaws in the admiral’s formation before agreeing to patrol the reef anyway.',
           stageReaction: 'rest',
         },
         {
           id: 'lightning-warning',
-          label: 'Signal Thalassor to fire a warning bolt across the flagship’s bow',
+          label: 'Challenge Thalassor to showcase his lightning against the corsair flagship’s mast',
           approach: 'Show of Force',
           successOutcome:
-            'A blinding 120-foot lance of sea-lightning splits the air inches ahead of the corsair figurehead—and all three pirate captains immediately strike their colors.',
+            'A blinding 120-foot bolt of coastal lightning splits the storm clouds inches ahead of the corsair figurehead—and all three pirate captains immediately strike their colors.',
           stageReaction: 'breath',
         },
       ],
@@ -739,80 +742,80 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
 
   copper: {
     signaturePower: {
-      name: 'Shattering Ridicule',
-      category: 'Signature Lair Power',
+      name: 'Slowing Breath',
+      category: 'Compendium Special Power',
       description:
-        'The dragon releases a swirling cloud of golden-teal slowing mist and resonant canyon acoustics that leave stiff-necked foes stumbling in slow motion.',
+        'In addition to burning acid, copper dragons exhale powerful slowing energy that magically slows everyone in their path, turning humorless foes into easy targets.',
       effectType: 'slowing-gas',
       primaryColor: '#fb923c',
       secondaryColor: '#2dd4bf',
-      saveDC: 21,
+      saveDC: 22,
       saveAbility: 'CON',
     },
     fieldGuide: {
       doThis: [
         {
-          title: 'Bring your best riddles and jokes.',
+          title: 'Bring them music and art.',
           detail:
-            'Copper dragons live for clever wordplay, ballads, and pranks. A genuinely funny riddle earns hospitality, directions, and unexpected gifts.',
+            'Copper dragons love music, poetry, and all forms of art. Some have even become close friends with bards and made room for them to stay in their upland caves to be regaled with stories and songs.',
         },
         {
-          title: 'Be a good sport about harmless pranks.',
+          title: 'Have a good sense of humor.',
           detail:
-            'If your boots are suddenly tied together or your canyon path echoes back your own footsteps, laugh along—taking it gracefully wins their heart.',
+            'If a copper dragon plays a trick on you, it expects you to accept it and laugh. Respond with sour anger and you will quickly see how fiercely this prankster shifts to hostility.',
         },
       ],
       dontDoThis: [
         {
-          title: 'Don’t lose your temper or lecture them.',
+          title: 'Don’t get burned.',
           detail:
-            'Nothing bores or annoys a copper dragon faster than pompous speeches. Humorless travelers soon find themselves stuck in slowing gas on a steep ledge.',
+            'Protect exposed flesh from nasty acid burns. Wear a heavy cloak and stay ready to take cover if a copper dragon unleashes its scorching acid breath.',
         },
         {
-          title: 'Don’t repeat an old joke.',
+          title: 'Don’t lose your patience.',
           detail:
-            'Having lived for centuries, copper dragons have heard every tavern pun twice. Bring fresh wit or an original song.',
+            'Copper dragons believe their time and attention is valuable to everyone they encounter. Show them proper respect and appreciation, or they will play even nastier tricks in the future!',
         },
       ],
     },
     encounter: {
       title: 'The Canyon Riddle-Off',
-      setting: 'Red-rock amphitheater lined with glowing turquoise geodes · Sunset',
+      setting: 'Narrow hilltop red-rock cave & secret warded antechamber · Sunset',
       paragraphs: [
-        'A burst of infectious laughter bounces between balancing stone hoodoos as Pyrrha, an ancient copper dragon, slides playfully down a sandstone ridge to block the canyon exit.',
-        '"Toll time, travelers! No gold accepted—only wit. Best me in a riddle, make me genuinely laugh, or endure my slowing mist until you think of something cleverer!"',
+        'Your boots are suddenly tied together by an unseen canyon prank, and a burst of boisterous laughter bounces off the red-rock hoodoos as Pyrrha—an ancient copper dragon—slides down beside her warded treasure vault.',
+        '"Ha! Look at your faces!" she grins, coppery wings gleaming against the canyon wall. "No need to peek behind my sealed antechamber doors, travelers—bring me a song, a poem, or a fresh riddle, and prove you appreciate good company!"',
       ],
       question:
-        'How will you win passage through Pyrrha’s red-rock amphitheater?',
+        'How will you respond to Pyrrha’s prank and earn passage through her upland amphitheater?',
       choices: [
         {
-          id: 'original-riddle',
-          label: 'Challenge Pyrrha with a fresh riddle about shifting desert shadows',
-          approach: 'Performance Check (DC 16)',
-          check: { skill: 'Performance', dc: 16, bonus: 6 },
+          id: 'bardic-song',
+          label: 'Laugh at the boot prank and perform an original ballad on your lute',
+          approach: 'Performance Check (DC 15)',
+          check: { skill: 'Performance', dc: 15, bonus: 6 },
           successOutcome:
-            'Pyrrha tilts her ridged cheeks, pauses a beat—and erupts in delighted applause! Hopping onto her balanced canyon perch, she tosses you a glowing turquoise geode as a prize.',
+            'Delighted by your good humor and music, Pyrrha applauds thunderously! Hopping onto her balanced canyon perch, she invites your party to rest in her guest bard’s alcove and gifts you a glowing turquoise geode.',
           failureOutcome:
-            'Pyrrha solves it before you finish the second line and playfully puffs a golden-teal slowing cloud over your boots until you tell a better jest.',
+            'A string snaps mid-chorus—yet because you laugh it off warmly, Pyrrha cackles along and points out a safe canyon trail.',
           stageReaction: 'rest',
         },
         {
-          id: 'prank-reversal',
-          label: 'Use illusion magic to turn her own echo into a comical bardic duet',
-          approach: 'Deception / Performance (DC 15)',
-          check: { skill: 'Performance', dc: 15, bonus: 6 },
+          id: 'riddle-duel',
+          label: 'Trade a witty riddle while respecting her time and attention',
+          approach: 'Insight / Performance (DC 16)',
+          check: { skill: 'Performance', dc: 16, bonus: 6 },
           successOutcome:
-            'Tears of mirth sparkle in Pyrrha’s eyes as the canyon rings with music. She unveils a hidden shortcut through the mesa wall that saves three days of marching.',
+            'Pyrrha tilts her ridged cheeks with delight at your clever wordplay, swirling a playful golden-teal Slowing Breath ribbon harmlessly overhead to applaud your wit.',
           failureOutcome:
-            'Your timing slips slightly, prompting Pyrrha to swirl a playful slowing mist around your party while offering lively theatrical critique.',
+            'Pyrrha guesses the answer halfway through and engulfs your boots in Slowing Breath so you have extra time to invent a sharper jest.',
           stageReaction: 'power',
         },
         {
-          id: 'dramatic-dare',
-          label: 'Dare her to show off her flashiest canyon fireworks display',
-          approach: 'Playful Bravado',
+          id: 'lose-patience',
+          label: 'Snap at her for wasting your time and demand to inspect her vault',
+          approach: 'Foolish Impatience',
           successOutcome:
-            'Never one to refuse an audience, Pyrrha rears back and paints the canyon sky with a crackling stream of emerald-gold breath—safe above your heads—before waving you onward.',
+            'Instantly stung by your disrespect, Pyrrha’s mirth vanishes. You barely throw up your heavy cloaks in time as a searing spray of Acid Breath scorches the canyon rock beside your heels!',
           stageReaction: 'breath',
         },
       ],
@@ -821,10 +824,10 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
 
   brass: {
     signaturePower: {
-      name: 'Slumbering Mirage',
-      category: 'Signature Lair Power',
+      name: 'Sleep Breath',
+      category: 'Compendium Special Power',
       description:
-        'The dragon exhales shimmering desert heat-haze and golden soporific petals that lull hostile travelers into a peaceful, harmless sleep.',
+        'In addition to scorching fire capable of melting armor, brass dragons exhale potent sleep gas that knocks targets unconscious for ten minutes unless injured or shaken awake.',
       effectType: 'slumbering-mirage',
       primaryColor: '#facc15',
       secondaryColor: '#fb923c',
@@ -834,67 +837,67 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
     fieldGuide: {
       doThis: [
         {
-          title: 'Settle in for a long conversation.',
+          title: 'Bring information.',
           detail:
-            'Brass dragons adore gossip, news from distant kingdoms, and spirited debate. Sitting by their oasis fire to chat for an hour makes an enthusiastic ally.',
+            'Brass dragons are the most curious and conversational of metallic dragons. Engaging them with fascinating news, history, or discoveries can win their admiration and even generous gifts.',
         },
         {
-          title: 'Offer exotic tea, spices, or travel journals.',
+          title: 'Bring a gift.',
           detail:
-            'Anything that sparks a good story—rare travelogues, foreign recipes, or curiosities—excites a brass dragon far more than plain bullion.',
+            'Brass dragons love treasures that have a story of their own. Presenting an intriguing keepsake with an accompanying tale goes a long way toward gaining their trust.',
         },
       ],
       dontDoThis: [
         {
-          title: 'Don’t try to walk away mid-story.',
+          title: 'Don’t try to trick them.',
           detail:
-            'Rude departures deeply offend brass dragons, who may bury reluctant listeners up to their necks in warm sand or use sleep gas just to finish their tale.',
+            'Just because brass dragons are talkative does not mean they are gullible. They are very smart, memorize every hidden sand-buried hoard without maps, and react poorly to manipulation or theft.',
         },
         {
-          title: 'Don’t dismiss their desert wisdom.',
+          title: 'Don’t cut conversation short.',
           detail:
-            'Beneath their chatter, brass dragons know every hidden well, shifting dune, and buried ruin for a hundred miles.',
+            'Brass dragons love to talk and live a very long time, so they are rarely in a rush. Seek one out only when you can give it your unhurried time and full attention.',
         },
       ],
     },
     encounter: {
-      title: 'Tea Under the Sundial Arch',
-      setting: 'Palm-fringed desert oasis and inlaid brass astrolabe · Late afternoon',
+      title: 'Sunbeams in the Desert Ruin',
+      setting: 'Sun-shafted desert cave & sundial oasis pavilion · Late afternoon',
       paragraphs: [
-        'Warm sunshine glints off Solarius’s broad brass head-plate as the dragon happily unrolls a woven desert carpet beside the oasis pool. Your party is racing the sunset to reach the oasis town of Khemra—yet Solarius has spotted your foreign cloaks.',
-        '"Travelers from the northern coast! Wonderful! Sit, sit—tell me everything about the new harbor festival before you go a step further!"',
+        'Warm shafts of sunlight pour through ceiling openings onto burnished brass scales as Solarius glides down beside his carpet dais. Beneath the outer dunes lie treasure mounds only he can find—yet right now his sharp eyes are fixed on the curious compass hanging from your belt.',
+        '"Ah, travelers from beyond the canyon! Sit, sit—don’t dream of leaving yet! Tell me the history of that brass compass, and share whatever news is stirring in the northern kingdoms!"',
       ],
       question:
-        'How will you satisfy Solarius’s boundless curiosity without missing your deadline in Khemra?',
+        'How will you satisfy Solarius’s boundless curiosity without offending his sharp intellect?',
       choices: [
         {
-          id: 'riveting-summary',
-          label: 'Weave a thrilling ten-minute tale and promise to return with letters',
+          id: 'gift-with-story',
+          label: 'Gift an antique traveler’s compass and tell the full, honest tale behind it',
           approach: 'Persuasion Check (DC 15)',
           check: { skill: 'Persuasion', dc: 15, bonus: 6 },
           successOutcome:
-            'Enthralled by your storytelling, Solarius settles happily onto his sunlit carpet dais and reveals a moonlit dune trail that cuts your journey to Khemra in half.',
+            'Enthralled by both the gift and its genuine story, Solarius settles happily onto his sunlit carpet dais and gifts you a desert star-map from a secret sand-buried cache.',
           failureOutcome:
-            'Solarius demands three more chapters! Golden slumber-mist drifts lazily across the oasis as the dragon insists you rest through the cool evening first.',
+            'Solarius asks twenty pointed follow-up questions about the compass-maker’s family tree, keeping you comfortably entertained until dusk before letting you depart.',
           stageReaction: 'rest',
         },
         {
-          id: 'trade-journal',
-          label: 'Gift your richly illustrated navigator’s logbook in exchange for directions',
-          approach: 'Insight Check (DC 14)',
-          check: { skill: 'Insight', dc: 14, bonus: 5 },
+          id: 'share-information',
+          label: 'Share fresh news of distant kingdoms and stay patiently for his stories',
+          approach: 'History Check (DC 14)',
+          check: { skill: 'History', dc: 14, bonus: 5 },
           successOutcome:
-            'Solarius gasps with delight at the maps and sketches, conjuring a helpful mirage beacon over the dunes that guides you straight to Khemra’s gates.',
+            'Impressed by your fascinating tidbits and patience, Solarius demonstrates his Sleep Breath harmlessly over a prowling desert scorpion and escorts you safely across the canyon.',
           failureOutcome:
-            'Solarius loves the journal so much he starts reading passages aloud, gently shimmering the air with golden heat-haze until you annotate the margins.',
+            'You accidentally rush the ending of your tale—so Solarius puffs a shimmering cloud of Sleep Breath to ensure you stay ten more minutes to hear his rebuttal.',
           stageReaction: 'power',
         },
         {
-          id: 'sprint-away',
-          label: 'Make a polite excuse and hurry straight back onto the dunes',
-          approach: 'Hasty Departure',
+          id: 'try-to-trick',
+          label: 'Invent a fake legend about the compass and try to sneak off toward a buried mound',
+          approach: 'Risky Deception',
           successOutcome:
-            'Offended by the abrupt brush-off, Solarius lets out a dramatic warning burst of warm desert flame across the sky above you—before sheepishly calling out the safest waterhole anyway.',
+            'Talkative never means gullible! Seeing straight through your trick and spotting your glance at his sand-buried hoard, Solarius unleashes a scorching line of Fire Breath across the dunes to drive you back.',
           stageReaction: 'breath',
         },
       ],
@@ -1315,6 +1318,258 @@ export const DRAGON_COMPENDIUM: Record<string, DragonCompendiumEntry> = {
           approach: 'Terrible Idea',
           successOutcome:
             'Big mistake! Outraged at being splashed, Cindergloom unleashes a malignant yellow-gold cone of Desiccating Breath that instantly vaporizes every drop of water in the cavern—leaving you thoroughly dry and scrambling for the exit.',
+          stageReaction: 'breath',
+        },
+      ],
+    },
+  },
+
+  // =========================================================================
+  // LEGENDARY DRAGONS (2 — Exact Compendium Pages 68–71)
+  // =========================================================================
+  fyrnanth: {
+    signaturePower: {
+      name: 'Fate-Weaver’s Crystal Ball',
+      category: 'Legendary Special Power',
+      description:
+        'Fyrnanth sculpts living glacial ice into a wondrous magical crystal ball that reveals crystal-clear glimpses of the future—and can project telepathic invitations across vast distances.',
+      effectType: 'fate-crystal-orb',
+      primaryColor: '#7dd3fc',
+      secondaryColor: '#f5d0fe',
+      saveDC: 22,
+      saveAbility: 'WIS',
+      damageDice: '6d8',
+      damageType: 'psychic',
+    },
+    fieldGuide: {
+      doThis: [
+        {
+          title: 'Wait for her telepathic invitation.',
+          detail:
+            'Kings and conquerors trek weeks through the Spine of the World in vain—Fyrnanth speaks only to those whose weave of destiny intrigues her, politely announcing her arrival telepathically before appearing.',
+        },
+        {
+          title: 'Use gifted ice crystal balls before leaving her peaks.',
+          detail:
+            'Fyrnanth sometimes gifts smaller prophetic crystal balls forged from ice to honored guests, though they begin to melt as soon as they are carried beyond her snowy territory.',
+        },
+      ],
+      dontDoThis: [
+        {
+          title: 'Don’t assume the ice castle is empty.',
+          detail:
+            'Fyrnanth’s scales have grown perfectly clear with age, bending and refracting light to make her nearly invisible against the glacial white walls of her lair.',
+        },
+        {
+          title: 'Don’t let her mournful sighs unnerve you.',
+          detail:
+            'Despite her genuine hospitality and politeness, many mortals struggle in her company—her wistful glances make it impossible to forget she has already foreseen the final moments of their lives.',
+        },
+      ],
+    },
+    encounter: {
+      title: 'Audience on the Snowless Peak',
+      setting: 'Glacial ice castle atop the Spine of the World · Clear starlit night',
+      paragraphs: [
+        'Three weeks after an unmistakable telepathic voice echoed across the continent inviting your party north, you stand beneath the only peak in the Spine of the World where snow never falls. Inside the silent ice castle, light bends across a dark rocky crag—and a luminous, nearly translucent crystal dragon steps out of thin air beside a massive glowing blue crystal ball.',
+        '"Welcome, travelers," Fyrnanth greets you politely, though a wistful sigh escapes her crystalline throat as her gaze lingers gently upon each of you. "Your threads cross a rare nexus of fate. Ask your question—before the ice melts."',
+      ],
+      question:
+        'How will you engage Fyrnanth the Fate-Finder during this rare audience?',
+      choices: [
+        {
+          id: 'gaze-orb',
+          label: 'Accept her hospitality respectfully and ask to glimpse the crisis ahead in her crystal ball',
+          approach: 'Insight Check (DC 17)',
+          check: { skill: 'Insight', dc: 17, bonus: 6 },
+          successOutcome:
+            'Fyrnanth nods graciously and conjures a radiant ice crystal ball between you. Swirls of aurora light reveal the exact hour an ancient seal will break, and she gifts you a pocket-sized ice orb to study before you descend the mountain.',
+          failureOutcome:
+            'The vision shows a fleeting shadow of your own final battle, leaving your party shaken—yet Fyrnanth gently steadies your minds and explains how the choice remains yours.',
+          stageReaction: 'power',
+        },
+        {
+          id: 'honor-destiny',
+          label: 'Acknowledge her sorrow calmly and promise to face your fate with courage',
+          approach: 'Persuasion Check (DC 16)',
+          check: { skill: 'Persuasion', dc: 16, bonus: 6 },
+          successOutcome:
+            'Touched that mortals met her mournful foresight without panic, Fyrnanth settles serenely onto her scrying crag beside the fate-orb and shares secret mountain passes down to Faerûn.',
+          failureOutcome:
+            'Fyrnanth offers a sad, polite smile and retreats to her rocky crag, reminding you gently that destiny bends only for those who act before winter turns.',
+          stageReaction: 'rest',
+        },
+        {
+          id: 'demand-tribute',
+          label: 'Demand that she alter the prophecy and command her to hand over the great orb',
+          approach: 'Foolish Arrogance',
+          successOutcome:
+            'Fyrnanth’s warm courtesy vanishes in a flash of refracted light. Unleashing a blinding cascade of Scintillating Fate Breath across the ice hall, she bends light around her clear scales and vanishes completely from your sight.',
+          stageReaction: 'breath',
+        },
+      ],
+    },
+  },
+
+  io: {
+    signaturePower: {
+      name: 'Ninefold Convergence',
+      category: 'Divine Legendary Power',
+      description:
+        'One of the oldest gods in existence, Io channels mastery over all forms of magic and every elemental force upon which chromatic, metallic, and gem dragons can call.',
+      effectType: 'ninefold-convergence',
+      primaryColor: '#93c5fd',
+      secondaryColor: '#f59e0b',
+      saveDC: 27,
+      saveAbility: 'CON',
+      damageDice: '12d10',
+      damageType: 'force',
+    },
+    fieldGuide: {
+      doThis: [
+        {
+          title: 'Show absolute reverence for all dragonkind.',
+          detail:
+            'Io favors neither chromatic nor metallic dragons above one another; his greatest wish is for dragonkind to end their ancient feuds and unite.',
+        },
+        {
+          title: 'Watch for his mortal agents.',
+          detail:
+            'Io rarely intervenes directly in mortal affairs. Instead, his will is carried out by dragonborn, kobolds, lizardfolk, and dragon clerics bearing the symbol of the multi-colored Ninefold Disk.',
+        },
+      ],
+      dontDoThis: [
+        {
+          title: 'Don’t expect him to notice you.',
+          detail:
+            'Vast beyond comprehension—a single scale larger than any dragon—Io maintains cosmic neutrality and cares nothing for non-dragons. Even if you glimpse him in the Outlands, he will likely not notice you exist.',
+        },
+        {
+          title: 'Don’t threaten the draconic species.',
+          detail:
+            'Offending Io or endangering dragonkind as a whole invites swift retribution—first from his reptilian followers across the mortal realm, and ultimately from the Creator of Dragonkind himself.',
+        },
+      ],
+    },
+    encounter: {
+      title: 'Before the Ninefold Disk',
+      setting: 'The Outlands at the edge of reality · Timeless planar horizon',
+      paragraphs: [
+        'Stepping through a shimmering planar rift at the edge of reality, your party halts on floating obsidian flagstones. Before you looms a colossal pearlescent disk containing every hue of dragonkind—and soaring silently across its face is an aspect of Io, scales shifting effortlessly from midnight indigo to molten gold and amethyst starlight.',
+        'At first the Ninefold Dragon gives no sign that he perceives your mortal presence at all. Then a single pale-blue eye turns toward the shattered dragon-slaying relic carried in your pack, and a chorus of a thousand draconic voices vibrates through your bones.',
+      ],
+      question:
+        'How will you stand before the Creator of Dragonkind at the edge of reality?',
+      choices: [
+        {
+          id: 'surrender-relic',
+          label: 'Lay down the dragon-slaying weapon and swear to protect the balance of dragonkind',
+          approach: 'Religion Check (DC 18)',
+          check: { skill: 'Religion', dc: 18, bonus: 7 },
+          successOutcome:
+            'The Ninefold Disk hums in resonant approval. Io settles peacefully upon his levitating planar disk, turning the cursed relic to harmless stardust and opening a safe portal home—watched thereafter with quiet respect by his dragonborn agents.',
+          failureOutcome:
+            'Io barely registers your mortal oath, yet the mere act of casting away the weapon spares you from his agents’ wrath as the Outlands rift closes behind you.',
+          stageReaction: 'rest',
+        },
+        {
+          id: 'invoke-ninefold',
+          label: 'Present the Disk symbol of all dragon colors and ask to mend a chromatic-metallic war',
+          approach: 'Arcana Check (DC 20)',
+          check: { skill: 'Arcana', dc: 20, bonus: 8 },
+          successOutcome:
+            'For a breathtaking instant, Io channels Ninefold Convergence—bathing the horizon in all nine elemental hues and imbuing your envoy standard with an aura of draconic truce.',
+          failureOutcome:
+            'The sheer weight of primordial magic overwhelms your senses as rainbow elemental rings pulse outward from Io, leaving you humbled at the edge of reality.',
+          stageReaction: 'power',
+        },
+        {
+          id: 'raise-weapon',
+          label: 'Raise the dragon-slaying relic and challenge the god of dragons directly',
+          approach: 'Hubris Beyond Measure',
+          successOutcome:
+            'With effortless cosmic majesty, Io exhales a sweeping torrent of Ninefold Elemental Breath that unmakes the weapon in an instant and hurls your party cleanly back through the planar gate.',
+          stageReaction: 'breath',
+        },
+      ],
+    },
+  },
+
+  bahamut: {
+    signaturePower: {
+      name: 'Disintegration Breath',
+      category: 'Legendary Platinum Breath',
+      description:
+        'A devastating blue beam of pure celestial light that fires out from Bahamut’s mouth and destroys everything it touches—one of three legendary breaths alongside his fire-extinguishing Ice Breath and protective Gaseous Breath.',
+      effectType: 'disintegration-beam',
+      primaryColor: '#38bdf8',
+      secondaryColor: '#f0f9ff',
+      saveDC: 27,
+      saveAbility: 'DEX',
+      damageDice: '18d10 + 40',
+      damageType: 'force',
+    },
+    fieldGuide: {
+      doThis: [
+        {
+          title: 'Treat the frail old man with kindness.',
+          detail:
+            'Bahamut often walks the mortal realm disguised as a humble old man accompanied by seven yellow canaries (actually seven Ancient Gold Dragons). Even if courtesy is not in your nature, showing kindness costs nothing and may earn his healing or rescue against overpowering foes.',
+        },
+        {
+          title: 'Watch for Aspects of Bahamut.',
+          detail:
+            'Only the most legendary heroes ever glimpse the Platinum Dragon directly; you are far more likely to encounter a devoted follower serving as an Aspect of Bahamut—bearing only a portion of his power, yet still phenomenal.',
+        },
+      ],
+      dontDoThis: [
+        {
+          title: 'Don’t offend or abuse the old man on the road.',
+          detail:
+            'There are almost no stories told about travelers who mistreated the old man with the canaries—perhaps because the wrath of his seven Ancient Gold Dragons rarely leaves anyone to tell such a tale!',
+        },
+        {
+          title: 'Don’t expect him to fight every mortal battle.',
+          detail:
+            'Bahamut prefers to level the playing field between heroes and monsters rather than overshadow mortal courage, appearing in his true platinum form mainly when Tiamat or catastrophic darkness threatens the world.',
+        },
+      ],
+    },
+    encounter: {
+      title: 'The Old Man with the Canaries',
+      setting: 'Misty highland road before a celestial mirage of Mount Celestia · Golden dusk',
+      paragraphs: [
+        'As storm clouds gather over the mountain pass, a frail old man in travel-worn robes approaches leaning on a wooden staff. Seven bright yellow canaries flutter calmly around his shoulders, unfazed by the howling wind—and for a fleeting heartbeat, the clouds behind him take the colossal winged silhouette of a sixty-foot Platinum Dragon.',
+        '"Evening, travelers," the old man says warmly, offering a gentle smile while his golden birds chirp softly. "The fiendish raiders ahead outnumber you ten to one. Might you spare a crust of bread and share your campfire before the night grows dark?"',
+      ],
+      question:
+        'How will you treat the frail old man and his seven golden canaries?',
+      choices: [
+        {
+          id: 'share-camp',
+          label: 'Welcome him warmly, share your best provisions, and offer him the shelter of your cloak',
+          approach: 'Kindness & Humility',
+          successOutcome:
+            'The old man’s eyes twinkle with serene cerulean light. Without a word, your wounds mend, curses vanish, and your blades glow with platinum blessing. On the ridge behind him, Bahamut’s celestial silhouette settles calmly onto his Mithral & Gemstone Dais as seven golden canaries soar ahead to scatter the raiders.',
+          stageReaction: 'rest',
+        },
+        {
+          id: 'ask-blessing',
+          label: 'Kneel respectfully, recognizing the King of Good Dragons, and pledge to stand against Tiamat’s agents',
+          approach: 'Religion Check (DC 17)',
+          check: { skill: 'Religion', dc: 17, bonus: 6 },
+          successOutcome:
+            'With a quiet nod, celestial aurora blooms across the sky. A dazzling azure lance of Disintegration Breath streaks across the distant mountain pass to shatter the cult’s dark altar, leveling the playing field for your heroic charge.',
+          failureOutcome:
+            'The old man chuckles softly—neither confirming nor denying your guess—yet his gentle blessing still lifts your spirits and strengthens your resolve for the coming battle.',
+          stageReaction: 'power',
+        },
+        {
+          id: 'shove-aside',
+          label: 'Scowl at the stranger, shoo the annoying birds away, and tell him to find his own fire',
+          approach: 'Grave Mistake',
+          successOutcome:
+            'The warmth vanishes from the pass in an instant. Seven yellow canaries erupt in blinding golden fire as a frigid gale of Bahamut’s Ice Breath extinguishes your campfire completely—leaving you trembling in awe and scrambling to apologize before seven Ancient Gold Dragons descend.',
           stageReaction: 'breath',
         },
       ],

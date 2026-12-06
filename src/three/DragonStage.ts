@@ -3,9 +3,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { DragonSpec } from '../data/dragons';
 import { getDragonCompendium } from '../data/dragonCompendium';
+import {
+  POSITIVE_MOODS,
+  type DragonFieldInteraction,
+  type DragonMood,
+  type ReactionPoseId,
+} from '../data/dragonInteractions';
 import { BreathWeaponSystem } from './breathEffects';
 import { buildDragon3D, type DragonRig } from './dragonBuilder';
 import { createDragonLair, type LairAssembly } from './lairBuilder';
+import { ReactionAuraSystem } from './reactionEffects';
 import { SignaturePowerSystem } from './signaturePowerEffects';
 
 export type CameraPresetId = 'hero' | 'lair' | 'head' | 'wings' | 'profile' | 'top';
@@ -64,6 +71,8 @@ const _localForward = new THREE.Vector3(0, -0.06, 1);
 const _bgColor = new THREE.Color();
 const _targetBgColor = new THREE.Color();
 const _targetRimColor = new THREE.Color();
+const _moodRimTint = new THREE.Color();
+const _blendedRimColor = new THREE.Color();
 const _rayMouse = new THREE.Vector2();
 const _projVec = new THREE.Vector3();
 const _travelStart = new THREE.Vector3();
@@ -106,6 +115,7 @@ export class DragonStage {
   private readonly rimLight: THREE.DirectionalLight;
   private readonly breathSystem: BreathWeaponSystem;
   private readonly signatureSystem: SignaturePowerSystem;
+  private readonly reactionSystem: ReactionAuraSystem;
   private readonly dragonPivot = new THREE.Group();
 
   private currentRig: DragonRig | null = null;
@@ -142,6 +152,24 @@ export class DragonStage {
   private travelToPos = new THREE.Vector3();
   private travelFromYaw = 0;
   private travelToYaw = 0;
+
+  // Behavioral Do/Don't reaction choreography & persistent mood states
+  private currentMood: DragonMood = 'Neutral';
+  private activeReactionPose: ReactionPoseId | null = null;
+  private reactionElapsed = 0;
+  private reactionDuration = 2.8;
+  private rxBodyY = 0;
+  private rxBodyX = 0;
+  private rxNeckX = 0;
+  private rxNeckY = 0;
+  private rxHeadX = 0;
+  private rxHeadY = 0;
+  private rxHeadZ = 0;
+  private rxJawX = 0;
+  private rxWingLift = 0;
+  private rxWingSweep = 0;
+  private rxTailY = 0;
+  private rxThroat = 0;
 
   private readonly onResizeBound: () => void;
   private readonly onContextLostBound: (e: Event) => void;
@@ -246,6 +274,9 @@ export class DragonStage {
     this.signatureSystem = new SignaturePowerSystem();
     this.scene.add(this.signatureSystem.group);
 
+    this.reactionSystem = new ReactionAuraSystem();
+    this.scene.add(this.reactionSystem.group);
+
     // Event listeners
     this.onResizeBound = () => this.handleResize();
     window.addEventListener('resize', this.onResizeBound);
@@ -298,11 +329,27 @@ export class DragonStage {
     this.currentRig = buildDragon3D(spec, this.maxAnisotropy);
     this.dragonPivot.add(this.currentRig.root);
 
-    // Reset resting state cleanly when switching dragons
+    // Reset resting & behavioral mood state cleanly when switching dragons
     this.restState = 'dais';
     this.travelProgress = 0;
     this.restPoseAlpha = 0;
     this.restHovered = false;
+    this.currentMood = 'Neutral';
+    this.activeReactionPose = null;
+    this.reactionElapsed = 0;
+    this.rxBodyY = 0;
+    this.rxBodyX = 0;
+    this.rxNeckX = 0;
+    this.rxNeckY = 0;
+    this.rxHeadX = 0;
+    this.rxHeadY = 0;
+    this.rxHeadZ = 0;
+    this.rxJawX = 0;
+    this.rxWingLift = 0;
+    this.rxWingSweep = 0;
+    this.rxTailY = 0;
+    this.rxThroat = 0;
+    this.reactionSystem.reset();
     this.renderer.domElement.style.cursor = '';
     this.callbacks.onRestHoverChange?.({
       hovered: false,
@@ -358,6 +405,45 @@ export class DragonStage {
     if (this.restState === 'dais' || this.restState === 'to-dais') {
       this.toggleRest();
     }
+  }
+
+  public returnToDais() {
+    if (this.restState === 'resting' || this.restState === 'to-rest') {
+      this.toggleRest();
+    }
+  }
+
+  public triggerFieldInteraction(interaction: DragonFieldInteraction) {
+    if (!this.currentRig) return;
+
+    this.currentMood = interaction.mood;
+    this.activeReactionPose = interaction.pose;
+    this.reactionElapsed = 0;
+    this.reactionDuration =
+      interaction.pose === 'roar-breath' || interaction.pose === 'arcane-backlash' ? 3.0 : 2.6;
+
+    // Coordinate resting perch state with the behavioral reaction
+    if (interaction.perchAction === 'rest') {
+      this.goToRest();
+    } else if (interaction.perchAction === 'wake') {
+      this.returnToDais();
+    }
+
+    // Trigger tailored 3D VFX
+    if (interaction.vfx === 'breath') {
+      this.triggerBreathWeapon();
+    } else if (interaction.vfx === 'signature-power') {
+      this.triggerSignaturePower();
+    } else if (interaction.vfx === 'approval-shimmer' || interaction.vfx === 'warning-pulse') {
+      this.currentRig.root.getWorldPosition(_dragonWorldPos);
+      this.reactionSystem.trigger(interaction.vfx, _dragonWorldPos);
+    }
+  }
+
+  public resetMood() {
+    this.currentMood = 'Neutral';
+    this.activeReactionPose = null;
+    this.reactionElapsed = 0;
   }
 
   private raycastRestProxy(clientX: number, clientY: number): boolean {
@@ -530,13 +616,38 @@ export class DragonStage {
   }
 
   private update(delta: number) {
-    // 1. Smoothly blend scene atmosphere & rim light to active dragon
+    // 1. Smoothly blend scene atmosphere & mood-tinted rim light to active dragon
     const bg = this.scene.background as THREE.Color;
     bg.lerp(_targetBgColor, 1 - Math.exp(-4.5 * delta));
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.copy(bg);
     }
-    this.rimLight.color.lerp(_targetRimColor, 1 - Math.exp(-4.5 * delta));
+
+    _blendedRimColor.copy(_targetRimColor);
+    const isPositiveMood = POSITIVE_MOODS.has(this.currentMood);
+    const isNegativeMood = this.currentMood !== 'Neutral' && !isPositiveMood;
+    if (isPositiveMood) {
+      _moodRimTint.set('#6ee7b7');
+      _blendedRimColor.lerp(_moodRimTint, 0.3);
+    } else if (isNegativeMood) {
+      _moodRimTint.set(this.currentMood === 'Enraged' ? '#ef4444' : '#fb923c');
+      _blendedRimColor.lerp(_moodRimTint, this.currentMood === 'Enraged' ? 0.45 : 0.34);
+    }
+    this.rimLight.color.lerp(_blendedRimColor, 1 - Math.exp(-4.8 * delta));
+    const targetRimIntensity =
+      this.activeReactionPose !== null
+        ? 2.2
+        : isNegativeMood
+          ? 1.9
+          : isPositiveMood
+            ? 1.78
+            : 1.65;
+    this.rimLight.intensity = THREE.MathUtils.damp(
+      this.rimLight.intensity,
+      targetRimIntensity,
+      5.0,
+      delta,
+    );
 
     // 2. Smoothly damp drawer viewport offset
     const prevOffset = this.drawerOffsetCurrent;
@@ -644,17 +755,161 @@ export class DragonStage {
         rig.root.position.copy(this.currentLair.restingObject.restWorldPos);
       }
 
-      // Smoothly damp cozy curled resting posture (wakes slightly while firing breath or signature power)
-      const targetRestPose = this.restState === 'resting' ? 1 - activeCast * 0.75 : 0;
+      // Smoothly damp cozy curled resting posture (wakes slightly while firing breath, power, or hostile reaction)
+      const hostileReactionActive =
+        this.activeReactionPose === 'roar-breath' ||
+        this.activeReactionPose === 'arcane-backlash' ||
+        this.activeReactionPose === 'snarl-snap';
+      const targetRestPose =
+        this.restState === 'resting'
+          ? Math.max(0, 1 - activeCast * 0.75 - (hostileReactionActive ? 0.55 : 0))
+          : 0;
       this.restPoseAlpha = THREE.MathUtils.damp(this.restPoseAlpha, targetRestPose, 4.5, delta);
       const rPose = this.restPoseAlpha;
 
-      // Settle body snugly down onto the resting perch & pitch gently forward in flight
-      rig.bodyGroup.position.y = -0.34 * rPose;
-      rig.bodyGroup.rotation.x = flightArcFactor * 0.16 + rPose * 0.08 - powerSurge * 0.05;
+      // Compute smooth behavioral reaction choreography targets
+      let tgtBodyY = 0;
+      let tgtBodyX = 0;
+      let tgtNeckX = 0;
+      let tgtNeckY = 0;
+      let tgtHeadX = 0;
+      let tgtHeadY = 0;
+      let tgtHeadZ = 0;
+      let tgtJawX = 0;
+      let tgtWingLift = 0;
+      let tgtWingSweep = 0;
+      let tgtTailY = 0;
+      let tgtThroat = 0;
 
-      // Slower, deeper serene breathing while resting
-      const breathFreq = THREE.MathUtils.lerp(1.65, 0.95, rPose);
+      if (this.activeReactionPose !== null) {
+        this.reactionElapsed += delta;
+        const u = Math.min(1, this.reactionElapsed / this.reactionDuration);
+        if (u >= 1) {
+          this.activeReactionPose = null;
+        } else {
+          // Crisp ramp-in, expressive hold, graceful ease-out
+          const env =
+            u < 0.16
+              ? u / 0.16
+              : u > 0.68
+                ? (1 - u) / 0.32
+                : 1;
+          const smoothEnv = env * env * (3 - 2 * env);
+
+          switch (this.activeReactionPose) {
+            case 'gracious-bow':
+              tgtBodyY = -0.1 * smoothEnv;
+              tgtBodyX = 0.06 * smoothEnv;
+              tgtNeckX = 0.34 * smoothEnv;
+              tgtHeadX = 0.2 * smoothEnv;
+              tgtWingLift = 0.12 * smoothEnv;
+              tgtWingSweep = 0.18 * smoothEnv;
+              break;
+            case 'attentive-tilt':
+              tgtNeckX = -0.13 * smoothEnv;
+              tgtNeckY = 0.16 * smoothEnv;
+              tgtHeadX = -0.06 * smoothEnv;
+              tgtHeadY = 0.22 * smoothEnv;
+              tgtHeadZ = 0.26 * smoothEnv;
+              tgtWingLift = 0.1 * smoothEnv;
+              break;
+            case 'serene-settle':
+              tgtBodyY = -0.09 * smoothEnv;
+              tgtNeckX = 0.14 * smoothEnv;
+              tgtHeadX = 0.08 * smoothEnv;
+              tgtWingLift = -0.12 * smoothEnv;
+              tgtWingSweep = -0.14 * smoothEnv;
+              break;
+            case 'proud-flourish':
+              tgtBodyY = 0.09 * smoothEnv;
+              tgtBodyX = -0.12 * smoothEnv;
+              tgtNeckX = -0.22 * smoothEnv;
+              tgtHeadX = -0.08 * smoothEnv;
+              tgtJawX = 0.14 * smoothEnv;
+              tgtWingLift = 0.42 * smoothEnv;
+              tgtWingSweep = 0.4 * smoothEnv;
+              break;
+            case 'roar-breath':
+              tgtBodyY = 0.12 * smoothEnv;
+              tgtBodyX = -0.16 * smoothEnv;
+              tgtNeckX = -0.24 * smoothEnv;
+              tgtHeadX = 0.12 * smoothEnv;
+              tgtJawX = 0.48 * smoothEnv;
+              tgtWingLift = 0.46 * smoothEnv;
+              tgtWingSweep = 0.44 * smoothEnv;
+              tgtTailY = Math.sin(t * 10.5) * 0.24 * smoothEnv;
+              tgtThroat = 0.72 * smoothEnv;
+              break;
+            case 'arcane-backlash':
+              tgtBodyY = 0.16 * smoothEnv;
+              tgtBodyX = -0.11 * smoothEnv;
+              tgtNeckX = -0.18 * smoothEnv;
+              tgtHeadX = -0.05 * smoothEnv;
+              tgtJawX = 0.26 * smoothEnv;
+              tgtWingLift = 0.4 * smoothEnv;
+              tgtWingSweep = 0.36 * smoothEnv;
+              tgtTailY = Math.sin(t * 8.5) * 0.18 * smoothEnv;
+              tgtThroat = 0.65 * smoothEnv;
+              break;
+            case 'snarl-snap': {
+              const snapPulse = Math.max(0, Math.sin(u * Math.PI * 3.5));
+              tgtBodyY = -0.16 * smoothEnv;
+              tgtBodyX = 0.13 * smoothEnv;
+              tgtNeckX = 0.18 * smoothEnv;
+              tgtHeadX = -0.12 * smoothEnv;
+              tgtJawX = (0.22 + snapPulse * 0.34) * smoothEnv;
+              tgtWingLift = 0.28 * smoothEnv;
+              tgtWingSweep = 0.22 * smoothEnv;
+              tgtTailY = Math.sin(t * 12.0) * 0.28 * smoothEnv;
+              tgtThroat = 0.68 * smoothEnv;
+              break;
+            }
+            case 'aloof-withdrawal':
+              tgtBodyX = -0.06 * smoothEnv;
+              tgtNeckX = -0.18 * smoothEnv;
+              tgtNeckY = -0.28 * smoothEnv;
+              tgtHeadX = -0.14 * smoothEnv;
+              tgtHeadY = -0.26 * smoothEnv;
+              tgtHeadZ = -0.1 * smoothEnv;
+              tgtWingLift = -0.24 * smoothEnv;
+              tgtWingSweep = -0.32 * smoothEnv;
+              break;
+          }
+        }
+      }
+
+      // Subtle persistent mood posture bias when idle
+      if (isNegativeMood) {
+        tgtNeckX -= 0.05;
+        tgtWingLift += 0.06;
+        tgtJawX += 0.04;
+      } else if (isPositiveMood) {
+        tgtNeckX += 0.04;
+      }
+
+      // Frame-rate-independent damping on all reaction channels
+      const dampRate = 7.5;
+      this.rxBodyY = THREE.MathUtils.damp(this.rxBodyY, tgtBodyY, dampRate, delta);
+      this.rxBodyX = THREE.MathUtils.damp(this.rxBodyX, tgtBodyX, dampRate, delta);
+      this.rxNeckX = THREE.MathUtils.damp(this.rxNeckX, tgtNeckX, dampRate, delta);
+      this.rxNeckY = THREE.MathUtils.damp(this.rxNeckY, tgtNeckY, dampRate, delta);
+      this.rxHeadX = THREE.MathUtils.damp(this.rxHeadX, tgtHeadX, dampRate, delta);
+      this.rxHeadY = THREE.MathUtils.damp(this.rxHeadY, tgtHeadY, dampRate, delta);
+      this.rxHeadZ = THREE.MathUtils.damp(this.rxHeadZ, tgtHeadZ, dampRate, delta);
+      this.rxJawX = THREE.MathUtils.damp(this.rxJawX, tgtJawX, dampRate, delta);
+      this.rxWingLift = THREE.MathUtils.damp(this.rxWingLift, tgtWingLift, dampRate, delta);
+      this.rxWingSweep = THREE.MathUtils.damp(this.rxWingSweep, tgtWingSweep, dampRate, delta);
+      this.rxTailY = THREE.MathUtils.damp(this.rxTailY, tgtTailY, dampRate, delta);
+      this.rxThroat = THREE.MathUtils.damp(this.rxThroat, tgtThroat, dampRate, delta);
+
+      // Settle body snugly down onto the resting perch & pitch gently forward in flight
+      rig.bodyGroup.position.y = -0.34 * rPose + this.rxBodyY;
+      rig.bodyGroup.rotation.x =
+        flightArcFactor * 0.16 + rPose * 0.08 - powerSurge * 0.05 + this.rxBodyX;
+
+      // Slower serene breathing when resting/positive, brisker tense cadence when provoked
+      const moodFreqBias = isNegativeMood ? 0.35 : isPositiveMood ? -0.15 : 0;
+      const breathFreq = THREE.MathUtils.lerp(1.65 + moodFreqBias, 0.95, rPose);
       const breathCycle = Math.sin(t * breathFreq);
 
       rig.neckGroup.rotation.x =
@@ -662,27 +917,42 @@ export class DragonStage {
         rPose * 0.34 -
         breathPower * 0.24 -
         powerSurge * 0.18 -
-        flightArcFactor * 0.14;
+        flightArcFactor * 0.14 +
+        this.rxNeckX;
       rig.neckGroup.rotation.y =
-        Math.sin(t * 0.72) * 0.055 * (1 - activeCast * 0.8) * (1 - rPose * 0.55) + rPose * 0.12;
+        Math.sin(t * 0.72) * 0.055 * (1 - activeCast * 0.8) * (1 - rPose * 0.55) +
+        rPose * 0.12 +
+        this.rxNeckY;
 
       rig.headGroup.rotation.x =
-        0.14 - breathCycle * 0.025 + rPose * 0.22 + breathPower * 0.14 + powerSurge * 0.08;
+        0.14 -
+        breathCycle * 0.025 +
+        rPose * 0.22 +
+        breathPower * 0.14 +
+        powerSurge * 0.08 +
+        this.rxHeadX;
       rig.headGroup.rotation.y =
-        Math.sin(t * 0.85 + 0.6) * 0.06 * (1 - activeCast * 0.85) * (1 - rPose * 0.6) - rPose * 0.1;
+        Math.sin(t * 0.85 + 0.6) * 0.06 * (1 - activeCast * 0.85) * (1 - rPose * 0.6) -
+        rPose * 0.1 +
+        this.rxHeadY;
+      rig.headGroup.rotation.z = this.rxHeadZ;
 
-      // Articulated jaw opens wide during Breath Weapon and opens slightly when channeling Signature Power
-      rig.jawGroup.rotation.x =
+      // Articulated jaw opens wide during Breath Weapon, Signature Power, or snarling reactions
+      rig.jawGroup.rotation.x = Math.min(
+        0.78,
         0.06 * (1 - rPose * 0.65) +
-        Math.max(0, breathCycle * 0.025) +
-        breathPower * 0.62 +
-        powerSurge * 0.28;
+          Math.max(0, breathCycle * 0.025) +
+          breathPower * 0.62 +
+          powerSurge * 0.28 +
+          this.rxJawX,
+      );
       (rig.throatGlow.material as THREE.MeshBasicMaterial).opacity = Math.max(
         breathPower * 0.85,
         powerSurge * 0.58,
+        this.rxThroat,
       );
 
-      // Wing spread damping + flight wingbeats + cozy folded resting wings
+      // Wing spread damping + flight wingbeats + cozy folded resting wings + reaction flourish
       this.wingSpreadCurrent = THREE.MathUtils.damp(
         this.wingSpreadCurrent,
         this.restState === 'resting' ? 0 : this.wingSpreadTarget,
@@ -695,27 +965,32 @@ export class DragonStage {
         breathPower * 0.14 +
         powerSurge * 0.22 +
         flightFlap -
-        rPose * 0.36;
+        rPose * 0.36 +
+        this.rxWingLift;
       const spreadSweep =
         this.wingSpreadCurrent * 0.34 +
         breathPower * 0.18 +
         powerSurge * 0.24 +
         flightArcFactor * 0.28 -
-        rPose * 0.52;
+        rPose * 0.52 +
+        this.rxWingSweep;
 
       rig.rightWingGroup.rotation.y = rig.baseWingRotY + spreadSweep + wingBreath * 0.6;
       rig.rightWingGroup.rotation.z = rig.baseWingRotZ + spreadLift + wingBreath;
       rig.leftWingGroup.rotation.y = -(rig.baseWingRotY + spreadSweep + wingBreath * 0.6);
       rig.leftWingGroup.rotation.z = -(rig.baseWingRotZ + spreadLift + wingBreath);
 
-      // Tail curls snugly when resting and streams during flight
+      // Tail curls snugly when resting, streams in flight, and lashes when provoked
+      const tailTension = isNegativeMood ? 1.55 : 1.0;
       rig.tailGroup.rotation.y =
-        Math.sin(t * 1.1) * 0.045 * (1 - rPose * 0.65) + rPose * 0.26;
+        Math.sin(t * 1.1 * tailTension) * 0.045 * tailTension * (1 - rPose * 0.65) +
+        rPose * 0.26 +
+        this.rxTailY;
       rig.tailGroup.rotation.x =
         Math.cos(t * 0.9) * 0.015 - flightArcFactor * 0.22 - rPose * 0.08;
 
-      // Levitating Gem Dragon crystal shards hover & pulse faster while channeling psionic power
-      const shardBoost = 1 + powerSurge * 1.4;
+      // Levitating Gem & Legendary crystal shards orbit faster when channeling or agitated
+      const shardBoost = 1 + powerSurge * 1.4 + (isNegativeMood ? 0.45 : 0);
       for (let i = 0; i < rig.floatingShards.length; i++) {
         const s = rig.floatingShards[i];
         const wave = Math.sin(t * s.speed * shardBoost + s.phase);
@@ -735,6 +1010,12 @@ export class DragonStage {
       if (this.signatureSystem.isActive()) {
         rig.root.getWorldPosition(_dragonWorldPos);
         this.signatureSystem.update(delta, _dragonWorldPos);
+      }
+
+      // Update pooled Do/Don't Reaction Aura VFX around the dragon
+      if (this.reactionSystem.isActive()) {
+        rig.root.getWorldPosition(_dragonWorldPos);
+        this.reactionSystem.update(delta, _dragonWorldPos);
       }
     }
   }
@@ -756,6 +1037,7 @@ export class DragonStage {
     if (this.currentLair) this.currentLair.dispose();
     this.breathSystem.dispose();
     this.signatureSystem.dispose();
+    this.reactionSystem.dispose();
     this.controls.dispose();
     this.envRT.dispose();
     this.renderer.dispose();

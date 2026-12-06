@@ -1,4 +1,4 @@
-import { ScrollText, X } from 'lucide-react';
+import { FolderOpen, ScrollText, X } from 'lucide-react';
 import type { DragonFamily } from '../data/dragons';
 
 export type FamilyFilter = 'all' | DragonFamily;
@@ -8,13 +8,15 @@ interface TopBarProps {
   onFilterChange: (filter: FamilyFilter) => void;
   statBlockOpen: boolean;
   onToggleStatBlock: () => void;
+  onOpenWorkspace: () => void;
 }
 
 const NAV_ITEMS: { id: FamilyFilter; label: string }[] = [
-  { id: 'all', label: 'All 15' },
+  { id: 'all', label: 'All 18' },
   { id: 'chromatic', label: 'Chromatic' },
   { id: 'metallic', label: 'Metallic' },
   { id: 'gem', label: 'Gem' },
+  { id: 'legendary', label: 'Legendary' },
 ];
 
 export function TopBar({
@@ -22,9 +24,10 @@ export function TopBar({
   onFilterChange,
   statBlockOpen,
   onToggleStatBlock,
+  onOpenWorkspace,
 }: TopBarProps) {
   return (
-    <header className="fixed top-0 inset-x-0 z-30 h-14 px-5 md:px-7 flex items-center justify-between gap-8 bg-[#0c0e13]/95 border-b border-white/10">
+    <header className="fixed top-0 inset-x-0 z-30 h-14 px-5 md:px-7 flex items-center justify-between gap-6 bg-[#0c0e13]/95 border-b border-white/10">
       {/* Zone 1: Single text element wordmark */}
       <span
         className="text-base md:text-lg font-bold tracking-[0.06em] text-[#f3efe6] whitespace-nowrap shrink-0 select-none"
@@ -58,8 +61,17 @@ export function TopBar({
         })}
       </nav>
 
-      {/* Zone 3: Single primary action */}
-      <div className="shrink-0">
+      {/* Zone 3: Compact Workspace & Stat Block actions */}
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={onOpenWorkspace}
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs md:text-sm font-medium rounded-md bg-[#171b24] text-[#dad5cb] hover:text-[#f3efe6] hover:bg-[#222736] border border-white/12 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a559]"
+        >
+          <FolderOpen className="w-4 h-4 text-[#d4a559]" aria-hidden="true" />
+          <span className="hidden sm:inline">Workspace</span>
+        </button>
+
         <button
           type="button"
           onClick={onToggleStatBlock}
@@ -85,3 +97,4 @@ export function TopBar({
     </header>
   );
 }
+

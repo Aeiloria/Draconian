@@ -64,18 +64,29 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
   // 1. BASE DAIS (top flush at y = 0) & EXTENDED HORIZON TERRAIN
   // =========================================================================
   const isWaterLair = spec.id === 'black' || spec.id === 'bronze' || spec.id === 'topaz';
-  const isCloudLair = spec.id === 'silver';
+  const isCloudLair = spec.id === 'silver' || spec.id === 'bahamut';
   const isCrystalLair =
     spec.id === 'white' ||
     spec.id === 'amethyst' ||
     spec.id === 'crystal' ||
     spec.id === 'emerald' ||
-    spec.id === 'sapphire';
+    spec.id === 'sapphire' ||
+    spec.id === 'fyrnanth';
 
   // Sculpted central throne dais whose flat top rests cleanly at y = 0
-  const daisTopRadius = spec.id === 'gold' || spec.id === 'brass' ? 3.45 : 3.25;
+  const daisTopRadius =
+    spec.id === 'gold' || spec.id === 'brass' || spec.id === 'io' || spec.id === 'bahamut'
+      ? 3.45
+      : 3.25;
   const daisGeo = trackGeo(new THREE.CylinderGeometry(daisTopRadius, daisTopRadius + 0.65, 0.58, 32, 3));
-  if (spec.id !== 'gold' && spec.id !== 'silver' && spec.id !== 'brass' && spec.id !== 'sapphire') {
+  if (
+    spec.id !== 'gold' &&
+    spec.id !== 'silver' &&
+    spec.id !== 'brass' &&
+    spec.id !== 'sapphire' &&
+    spec.id !== 'io' &&
+    spec.id !== 'bahamut'
+  ) {
     const pos = daisGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
@@ -108,14 +119,34 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
     emerald: '#182922',
     sapphire: '#1c243b',
     topaz: '#4a4132',
+    fyrnanth: '#8eb2cf',
+    io: '#161b2e',
+    bahamut: '#b4c6db',
   };
 
   const daisMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: daisColorMap[spec.id] || '#2a2b30',
-      map: spec.id === 'gold' || spec.id === 'silver' ? groundTex.map : null,
-      roughness: isCrystalLair ? 0.28 : spec.id === 'gold' ? 0.32 : 0.82,
-      metalness: spec.id === 'gold' || spec.id === 'silver' ? 0.35 : isCrystalLair ? 0.22 : 0.08,
+      map:
+        spec.id === 'gold' || spec.id === 'silver' || spec.id === 'bahamut'
+          ? groundTex.map
+          : null,
+      roughness:
+        spec.id === 'bahamut'
+          ? 0.2
+          : isCrystalLair
+            ? 0.28
+            : spec.id === 'gold' || spec.id === 'io'
+              ? 0.32
+              : 0.82,
+      metalness:
+        spec.id === 'bahamut'
+          ? 0.72
+          : spec.id === 'gold' || spec.id === 'silver' || spec.id === 'io'
+            ? 0.38
+            : isCrystalLair
+              ? 0.22
+              : 0.08,
     }),
   );
   const daisMesh = new THREE.Mesh(daisGeo, daisMat);
@@ -833,8 +864,42 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
       sanctuaryLight.position.set(0, 5.2, -5.5);
       group.add(sanctuaryLight);
 
+      // Sparkling waterfall curtain & shimmering golden protective mists (compendium p. 83)
+      const goldWaterfallMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#fef3c7',
+          transparent: true,
+          opacity: 0.34,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      const goldMistMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#fde68a',
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      const rearFall = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(3.4, 5.4)), goldWaterfallMat);
+      rearFall.position.set(0, 2.2, -7.85);
+      group.add(rearFall);
+
+      const mistRing = new THREE.Mesh(
+        trackGeo(new THREE.CylinderGeometry(8.6, 8.8, 1.35, 32, 1, true)),
+        goldMistMat,
+      );
+      mistRing.position.y = 0.2;
+      group.add(mistRing);
+
       updaters.push((t) => {
         sanctuaryLight.intensity = 3.2 + Math.sin(t * 4.5) * 0.4;
+        goldWaterfallMat.opacity = 0.3 + Math.sin(t * 4.2) * 0.07;
+        mistRing.rotation.y = t * 0.08;
         flames.forEach((f, idx) => {
           f.scale.y = 0.85 + Math.sin(t * 7 + idx * 1.3) * 0.22;
         });
@@ -927,6 +992,36 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
 
         // Keep unused idx referenced cleanly
         tower.scale.y = 0.92 + (idx % 2) * 0.16;
+      });
+
+      // Curated historical artifact pedestals honoring lost humanoid civilizations (compendium p. 85)
+      const relicGoldMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#e5b94c', roughness: 0.22, metalness: 0.92 }),
+      );
+      const relicPedGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.4, 1.1, 8));
+      const relicLocations: [number, number][] = [
+        [4.55, -2.55],
+        [-4.55, -3.45],
+      ];
+      relicLocations.forEach(([rx, rz], idx) => {
+        const display = new THREE.Group();
+        display.position.set(rx, -0.56, rz);
+        const ped = new THREE.Mesh(relicPedGeo, alabasterMat);
+        ped.position.y = 0.55;
+        display.add(ped);
+        if (idx === 0) {
+          // Ancient ceremonial chalice
+          const cup = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.22, 0.1, 0.34, 10)), relicGoldMat);
+          cup.position.y = 1.3;
+          display.add(cup);
+        } else {
+          // Inscribed ancient marble tablet
+          const tab = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.56, 0.08)), silverTrimMat);
+          tab.position.y = 1.38;
+          tab.rotation.y = 0.4;
+          display.add(tab);
+        }
+        group.add(display);
       });
 
       updaters.push((t) => {
@@ -1022,6 +1117,53 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
       fluke.rotation.z = Math.PI;
       anchor.add(shank, stock, fluke);
       group.add(wreckGroup, anchor);
+
+      // Surfaced colorful coastal coral reef outcrops & giant deep-sea pearls (compendium pp. 76-77)
+      const coralColors = ['#fb7185', '#2dd4bf', '#f97316'];
+      const coralBranchGeo = trackGeo(new THREE.ConeGeometry(0.24, 1.15, 6));
+      const pearlMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#f8fafc',
+          emissive: '#99f6e4',
+          emissiveIntensity: 0.35,
+          roughness: 0.08,
+          metalness: 0.18,
+          clearcoat: 1.0,
+          iridescence: 0.9,
+        }),
+      );
+      const reefSpots: [number, number][] = [
+        [4.8, -1.2],
+        [4.2, -4.6],
+        [-2.8, -5.6],
+        [-5.4, -2.2],
+      ];
+      reefSpots.forEach(([rx, rz], idx) => {
+        if (isNearRestSpot(rx, rz)) return;
+        const reef = new THREE.Group();
+        reef.position.set(rx, -0.54, rz);
+        const cMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: coralColors[idx % coralColors.length],
+            roughness: 0.62,
+            metalness: 0.08,
+          }),
+        );
+        for (let b = 0; b < 4; b++) {
+          const ba = (b / 4) * Math.PI * 2 + idx;
+          const branch = new THREE.Mesh(coralBranchGeo, cMat);
+          branch.position.set(Math.cos(ba) * 0.32, 0.45, Math.sin(ba) * 0.32);
+          branch.rotation.set(Math.sin(ba) * 0.32, ba, -Math.cos(ba) * 0.32);
+          branch.scale.setScalar(0.75 + (b % 2) * 0.32);
+          reef.add(branch);
+        }
+        if (idx < 2) {
+          const pearl = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.24, 14, 14)), pearlMat);
+          pearl.position.set(0, 0.24, 0);
+          reef.add(pearl);
+        }
+        group.add(reef);
+      });
 
       addAmbientParticles({
         count: 90,
@@ -1122,6 +1264,43 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
       geodes.instanceMatrix.needsUpdate = true;
       geodes.computeBoundingSphere();
       group.add(geodes);
+
+      // Rune-warded secret treasure vault doorway carved into rear canyon cliff (compendium p. 79)
+      const vaultGroup = new THREE.Group();
+      vaultGroup.position.set(-0.6, -0.56, -7.25);
+      const vaultFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.6, 3.2, 0.72)), rockMat);
+      vaultFrame.position.y = 1.6;
+      const vaultDoor = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(1.75, 2.55, 0.78)),
+        trackMat(new THREE.MeshStandardMaterial({ color: '#3b2419', roughness: 0.52, metalness: 0.55 })),
+      );
+      vaultDoor.position.y = 1.32;
+      const wardSeal = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.58, 0.055, 8, 24)), turquoiseMat);
+      wardSeal.position.set(0, 1.45, 0.43);
+      vaultGroup.add(vaultFrame, vaultDoor, wardSeal);
+      group.add(vaultGroup);
+
+      // Friendly bard's guest alcove with golden lute & warm lantern beside amphitheater (compendium p. 79)
+      const bardAlcove = new THREE.Group();
+      bardAlcove.position.set(4.55, -0.52, -3.55);
+      bardAlcove.rotation.y = -0.55;
+      const luteMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#dfa442', roughness: 0.34, metalness: 0.65 }),
+      );
+      const lanternGlowMat = trackMat(new THREE.MeshBasicMaterial({ color: '#fde68a' }));
+      const bench = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.4, 0.42, 0.62)), rockLightMat);
+      bench.position.y = 0.21;
+      const luteBody = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.24, 10, 10)), luteMat);
+      luteBody.scale.set(0.9, 1.2, 0.55);
+      luteBody.position.set(-0.22, 0.62, 0.14);
+      luteBody.rotation.z = -0.25;
+      const luteNeck = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.045, 0.65, 6)), luteMat);
+      luteNeck.position.set(-0.1, 1.08, 0.14);
+      luteNeck.rotation.z = -0.25;
+      const lantern = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.16, 0)), lanternGlowMat);
+      lantern.position.set(0.42, 0.62, 0);
+      bardAlcove.add(bench, luteBody, luteNeck, lantern);
+      group.add(bardAlcove);
 
       addAmbientParticles({
         count: 70,
@@ -1229,6 +1408,44 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
       beam.position.set(0, 4.3, 0);
       pavilion.add(leftP, rightP, beam);
       group.add(pavilion);
+
+      // Ceiling-oculus golden sunlight shafts & glinting sand-buried treasure mounds (compendium pp. 74-75)
+      const sunShaftMat = trackMat(
+        new THREE.MeshBasicMaterial({
+          color: '#fde68a',
+          transparent: true,
+          opacity: 0.13,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      const shaftGeo = trackGeo(new THREE.CylinderGeometry(0.85, 2.35, 11.5, 16, 1, true));
+      const shaft1 = new THREE.Mesh(shaftGeo, sunShaftMat);
+      shaft1.position.set(-1.6, 5.1, -1.8);
+      shaft1.rotation.set(0.18, 0, -0.28);
+      const shaft2 = new THREE.Mesh(shaftGeo, sunShaftMat);
+      shaft2.position.set(2.4, 5.3, -2.6);
+      shaft2.rotation.set(0.14, 0, -0.24);
+      shaft2.scale.setScalar(0.8);
+      group.add(shaft1, shaft2);
+
+      // Subtle glinting coins/chalices half-buried in outer desert sand mounds
+      const buriedMoundGeo = trackGeo(new THREE.ConeGeometry(1.35, 0.72, 10));
+      const buriedSpots: [number, number][] = [
+        [5.2, -4.1],
+        [-5.6, -5.2],
+      ];
+      buriedSpots.forEach(([mx, mz]) => {
+        const mound = new THREE.Mesh(buriedMoundGeo, sandstoneMat);
+        mound.position.set(mx, -0.24, mz);
+        group.add(mound);
+        for (let k = 0; k < 5; k++) {
+          const glint = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.12, 0)), brassMat);
+          glint.position.set(mx + Math.cos(k * 1.4) * 0.55, -0.05 + (k % 2) * 0.14, mz + Math.sin(k * 1.4) * 0.55);
+          group.add(glint);
+        }
+      });
 
       addAmbientParticles({
         count: 75,
@@ -1874,6 +2091,402 @@ export function createDragonLair(spec: DragonSpec, maxAnisotropy: number): LairA
         velY: -0.35,
         swirl: 0.14,
         opacity: 0.68,
+      });
+      break;
+    }
+
+    // -----------------------------------------------------------------------
+    // 16. FYRNANTH THE FATE-FINDER — THE SNOWLESS ICE CASTLE & GREAT FATE-ORB
+    // Spine of the World peak with zero snowfall, refractive ice castle & giant scrying sphere (pp. 68-69)
+    // -----------------------------------------------------------------------
+    case 'fyrnanth': {
+      const glacialWallMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#e0f2fe',
+          emissive: '#38bdf8',
+          emissiveIntensity: 0.24,
+          roughness: 0.08,
+          metalness: 0.12,
+          clearcoat: 1.0,
+          iridescence: 0.9,
+          transparent: true,
+          opacity: 0.82,
+        }),
+      );
+      const darkCragMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#1a202c', roughness: 0.85, metalness: 0.14 }),
+      );
+      const greatOrbMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#7dd3fc',
+          emissive: '#38bdf8',
+          emissiveIntensity: 1.1,
+          roughness: 0.04,
+          metalness: 0.1,
+          clearcoat: 1.0,
+          iridescence: 1.0,
+          transparent: true,
+          opacity: 0.84,
+        }),
+      );
+      const orbRuneMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: '#f5d0fe',
+          emissive: '#c084fc',
+          emissiveIntensity: 0.95,
+          roughness: 0.2,
+          metalness: 0.8,
+        }),
+      );
+
+      // Towering glacial ice castle towers & curtain walls encircling the rear peak
+      const towerGeo = trackGeo(new THREE.CylinderGeometry(0.55, 0.72, 5.2, 8));
+      const spireGeo = trackGeo(new THREE.ConeGeometry(0.68, 2.8, 8));
+      const wallGeo = trackGeo(new THREE.BoxGeometry(3.1, 2.4, 0.48));
+      const iceCastleAngles = [2.05, 2.85, 3.65, 4.45, 5.25];
+      iceCastleAngles.forEach((ang, idx) => {
+        const r = 7.9;
+        const keep = new THREE.Group();
+        keep.position.set(Math.cos(ang) * r, -0.56, Math.sin(ang) * r);
+        keep.rotation.y = -ang + Math.PI / 2;
+        const body = new THREE.Mesh(towerGeo, glacialWallMat);
+        body.position.y = 2.6;
+        const roof = new THREE.Mesh(spireGeo, glacialWallMat);
+        roof.position.y = 6.5;
+        keep.add(body, roof);
+        if (idx < iceCastleAngles.length - 1) {
+          const wall = new THREE.Mesh(wallGeo, glacialWallMat);
+          wall.position.set(1.8, 1.2, 0);
+          keep.add(wall);
+        }
+        group.add(keep);
+      });
+
+      // Monumental Great Crystal Ball of Fate on an obsidian mountain altar directly behind the dais
+      const orbShrine = new THREE.Group();
+      orbShrine.position.set(0, -0.56, -5.85);
+      const altarBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.15, 1.65, 1.35, 7)), darkCragMat);
+      altarBase.position.y = 0.68;
+      const greatOrb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.25, 28, 28)), greatOrbMat);
+      greatOrb.position.y = 2.55;
+      // Inner miniature ice-castle vision gleaming inside the crystal ball (compendium p. 69)
+      const visionSpire = new THREE.Mesh(
+        trackGeo(new THREE.ConeGeometry(0.28, 1.05, 6)),
+        trackMat(new THREE.MeshBasicMaterial({ color: '#f0f9ff' })),
+      );
+      visionSpire.position.y = 2.55;
+      const fateRing1 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.62, 0.04, 8, 42)), orbRuneMat);
+      fateRing1.position.y = 2.55;
+      const fateRing2 = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.92, 0.032, 8, 42)), orbRuneMat);
+      fateRing2.position.y = 2.55;
+      const orbLight = new THREE.PointLight('#38bdf8', 4.6, 18, 1.5);
+      orbLight.position.set(0, 2.8, 0.5);
+      orbShrine.add(altarBase, greatOrb, visionSpire, fateRing1, fateRing2, orbLight);
+      group.add(orbShrine);
+
+      updaters.push((t) => {
+        fateRing1.rotation.set(0.45, t * 0.42, t * 0.25);
+        fateRing2.rotation.set(-0.55, -t * 0.35, t * 0.18);
+        orbLight.intensity = 4.2 + Math.sin(t * 2.4) * 0.6;
+      });
+
+      // Snowless peak! Strictly gentle upward-drifting starlight prism motes (zero falling snow)
+      addAmbientParticles({
+        count: 95,
+        color: '#bae6fd',
+        size: 0.2,
+        radius: 10.5,
+        minY: 0.2,
+        maxY: 8.2,
+        velY: 0.18,
+        swirl: 0.12,
+        opacity: 0.78,
+      });
+      break;
+    }
+
+    // -----------------------------------------------------------------------
+    // 17. IO, THE NINEFOLD DRAGON — THE NINEFOLD DISK OF THE OUTLANDS (pp. 70-71)
+    // Edge of reality framed by the colossal pearlescent Ninefold Disk containing all colors of dragonkind
+    // -----------------------------------------------------------------------
+    case 'io': {
+      const obsidianMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#141829', roughness: 0.5, metalness: 0.45 }),
+      );
+      const goldHoopMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: '#f3cb68',
+          emissive: '#a16207',
+          emissiveIntensity: 0.55,
+          roughness: 0.18,
+          metalness: 0.94,
+        }),
+      );
+      const pearlDiskMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#dbeafe',
+          emissive: '#6366f1',
+          emissiveIntensity: 0.45,
+          roughness: 0.08,
+          metalness: 0.28,
+          clearcoat: 1.0,
+          iridescence: 1.0,
+          side: THREE.DoubleSide,
+        }),
+      );
+
+      // Colossal Ninefold Disk of Io rising directly behind the Creator of Dragonkind (p. 70 artwork!)
+      const diskShrine = new THREE.Group();
+      diskShrine.position.set(0, 4.15, -7.2);
+
+      const pearlCore = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(4.2, 48)), pearlDiskMat);
+      diskShrine.add(pearlCore);
+
+      // Nine luminous iridescent dragon-color arc segments ringing the Ninefold Disk
+      const nineHues = [
+        '#ef4444', '#38bdf8', '#22c55e', '#f59e0b', '#e2e8f0',
+        '#c084fc', '#f472b6', '#10b981', '#facc15',
+      ];
+      const segAngle = (Math.PI * 2) / 9;
+      for (let i = 0; i < 9; i++) {
+        const segGeo = trackGeo(new THREE.RingGeometry(3.85, 4.45, 10, 1, i * segAngle, segAngle * 0.92));
+        const segMat = trackMat(
+          new THREE.MeshBasicMaterial({
+            color: nineHues[i],
+            transparent: true,
+            opacity: 0.72,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        const segMesh = new THREE.Mesh(segGeo, segMat);
+        segMesh.position.z = 0.05;
+        diskShrine.add(segMesh);
+      }
+
+      const outerHoop = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(4.65, 0.07, 8, 60)), goldHoopMat);
+      const innerHoop = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.75, 0.05, 8, 52)), goldHoopMat);
+      diskShrine.add(outerHoop, innerHoop);
+      group.add(diskShrine);
+
+      // Levitating Outlands planar monolith fragments tinted with chromatic, metallic & gem shards
+      const monoliths: { group: THREE.Group; baseY: number; phase: number }[] = [];
+      const monoGeo = trackGeo(new THREE.DodecahedronGeometry(0.72, 0));
+      const crystalGeo = trackGeo(new THREE.OctahedronGeometry(0.32, 0));
+      crystalGeo.scale(0.6, 2.2, 0.6);
+
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2 + 0.3;
+        if (isFrontCorridor(ang)) continue;
+        const r = 6.2 + (i % 2) * 1.8;
+        const px = Math.cos(ang) * r;
+        const pz = Math.sin(ang) * r;
+        if (isNearRestSpot(px, pz)) continue;
+        const fg = new THREE.Group();
+        const baseY = 1.2 + (i % 3) * 1.1;
+        fg.position.set(px, baseY, pz);
+        const stone = new THREE.Mesh(monoGeo, obsidianMat);
+        const gemMat = trackMat(
+          new THREE.MeshStandardMaterial({
+            color: nineHues[i % nineHues.length],
+            emissive: nineHues[i % nineHues.length],
+            emissiveIntensity: 0.9,
+            roughness: 0.14,
+          }),
+        );
+        const crystal = new THREE.Mesh(crystalGeo, gemMat);
+        crystal.position.y = 0.9;
+        fg.add(stone, crystal);
+        group.add(fg);
+        monoliths.push({ group: fg, baseY, phase: i * 1.05 });
+      }
+
+      const diskLight = new THREE.PointLight('#a5b4fc', 4.5, 22, 1.4);
+      diskLight.position.set(0, 4.2, -5.2);
+      group.add(diskLight);
+
+      updaters.push((t) => {
+        outerHoop.rotation.z = t * 0.14;
+        innerHoop.rotation.z = -t * 0.2;
+        diskLight.intensity = 4.2 + Math.sin(t * 2.0) * 0.55;
+        for (const m of monoliths) {
+          m.group.position.y = m.baseY + Math.sin(t * 1.1 + m.phase) * 0.35;
+          m.group.rotation.y = t * 0.25 + m.phase;
+        }
+      });
+
+      addAmbientParticles({
+        count: 110,
+        color: '#c4b5fd',
+        size: 0.22,
+        radius: 11.5,
+        minY: 0.1,
+        maxY: 8.5,
+        velY: 0.24,
+        swirl: 0.18,
+        opacity: 0.82,
+      });
+      break;
+    }
+
+    // -----------------------------------------------------------------------
+    // 18. BAHAMUT, THE PLATINUM DRAGON — MITHRAL & GEMSTONE PALACE OF MOUNT CELESTIA (pp. 86-89)
+    // Forged mithral walls, huge glowing gemstone cathedral windows & 7 circling golden canaries!
+    // -----------------------------------------------------------------------
+    case 'bahamut': {
+      const mithralMat = trackMat(
+        new THREE.MeshPhysicalMaterial({
+          color: '#dce8f5',
+          roughness: 0.16,
+          metalness: 0.92,
+          clearcoat: 1.0,
+          iridescence: 0.55,
+        }),
+      );
+      const celestialGoldMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: '#f3cb68', roughness: 0.18, metalness: 0.92 }),
+      );
+      const celestiaCloudMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: '#e0f2fe',
+          roughness: 0.92,
+          transparent: true,
+          opacity: 0.78,
+        }),
+      );
+
+      // Luminous sea of Mount Celestia clouds drifting below the mithral sanctuary
+      const cloudGeo = trackGeo(new THREE.DodecahedronGeometry(1.75, 1));
+      const cloudCount = 38;
+      const clouds = new THREE.InstancedMesh(cloudGeo, celestiaCloudMat, cloudCount);
+      for (let i = 0; i < cloudCount; i++) {
+        const ang = (i / cloudCount) * Math.PI * 2 + seeded(i, 121) * 0.2;
+        const r = 4.8 + seeded(i, 122) * 11.5;
+        const y = -1.75 + seeded(i, 123) * 0.95;
+        const sx = 1.2 + seeded(i, 124) * 1.4;
+        dummy.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+        dummy.scale.set(sx, 0.45, sx * 0.9);
+        dummy.rotation.set(0, ang, 0);
+        dummy.updateMatrix();
+        clouds.setMatrixAt(i, dummy.matrix);
+      }
+      clouds.instanceMatrix.needsUpdate = true;
+      clouds.computeBoundingSphere();
+      group.add(clouds);
+
+      // Forged mithral palace colonnade arches framing colossal luminous gemstone cathedral windows (p. 87)
+      const pillarGeo = trackGeo(new THREE.CylinderGeometry(0.32, 0.38, 5.4, 12));
+      const windowGemGeo = trackGeo(new THREE.OctahedronGeometry(0.95, 0));
+      windowGemGeo.scale(0.85, 1.95, 0.28);
+      const windowHues = ['#38bdf8', '#fde047', '#34d399', '#f472b6', '#60a5fa'];
+      const palaceAngles = [2.05, 2.68, 3.31, 3.94, 4.57, 5.2];
+      palaceAngles.forEach((ang, idx) => {
+        const r = 7.4;
+        const bay = new THREE.Group();
+        bay.position.set(Math.cos(ang) * r, -0.56, Math.sin(ang) * r);
+        bay.rotation.y = -ang + Math.PI / 2;
+
+        const pil = new THREE.Mesh(pillarGeo, mithralMat);
+        pil.position.y = 2.7;
+        pil.castShadow = true;
+        const cap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.9, 0.28, 0.9)), celestialGoldMat);
+        cap.position.y = 5.5;
+        bay.add(pil, cap);
+
+        if (idx < palaceAngles.length - 1) {
+          const gCol = windowHues[idx % windowHues.length];
+          const gemWindowMat = trackMat(
+            new THREE.MeshPhysicalMaterial({
+              color: gCol,
+              emissive: gCol,
+              emissiveIntensity: 0.72,
+              roughness: 0.06,
+              metalness: 0.15,
+              clearcoat: 1.0,
+              transparent: true,
+              opacity: 0.86,
+            }),
+          );
+          const windowGem = new THREE.Mesh(windowGemGeo, gemWindowMat);
+          windowGem.position.set(1.9, 2.85, 0);
+          bay.add(windowGem);
+        }
+        group.add(bay);
+      });
+
+      // Seven animated Golden Canaries (Bahamut's 7 Ancient Gold Dragon attendants in disguise! — pp. 88-89)
+      const canaryMat = trackMat(
+        new THREE.MeshStandardMaterial({
+          color: '#fde047',
+          emissive: '#f59e0b',
+          emissiveIntensity: 1.25,
+          roughness: 0.2,
+        }),
+      );
+      const canaryBodyGeo = trackGeo(new THREE.SphereGeometry(0.11, 8, 8));
+      canaryBodyGeo.scale(0.85, 0.8, 1.4);
+      const canaryWingGeo = trackGeo(new THREE.BoxGeometry(0.28, 0.02, 0.12));
+      const canaries: {
+        group: THREE.Group;
+        leftW: THREE.Mesh;
+        rightW: THREE.Mesh;
+        r: number;
+        baseY: number;
+        speed: number;
+        phase: number;
+      }[] = [];
+
+      for (let i = 0; i < 7; i++) {
+        const bird = new THREE.Group();
+        const body = new THREE.Mesh(canaryBodyGeo, canaryMat);
+        const leftW = new THREE.Mesh(canaryWingGeo, canaryMat);
+        leftW.position.set(-0.15, 0.02, 0);
+        const rightW = new THREE.Mesh(canaryWingGeo, canaryMat);
+        rightW.position.set(0.15, 0.02, 0);
+        bird.add(body, leftW, rightW);
+        group.add(bird);
+        canaries.push({
+          group: bird,
+          leftW,
+          rightW,
+          r: 3.8 + (i % 3) * 0.95,
+          baseY: 2.8 + (i % 4) * 0.65,
+          speed: 0.42 + (i % 3) * 0.08,
+          phase: (i / 7) * Math.PI * 2,
+        });
+      }
+
+      const celestiaLight = new THREE.PointLight('#7dd3fc', 4.6, 22, 1.4);
+      celestiaLight.position.set(0, 5.2, -5.2);
+      group.add(celestiaLight);
+
+      updaters.push((t) => {
+        celestiaLight.intensity = 4.3 + Math.sin(t * 2.2) * 0.5;
+        for (const c of canaries) {
+          const a = c.phase + t * c.speed;
+          c.group.position.set(
+            Math.cos(a) * c.r,
+            c.baseY + Math.sin(t * 2.8 + c.phase) * 0.35,
+            Math.sin(a) * c.r,
+          );
+          c.group.rotation.y = -a;
+          const flap = Math.sin(t * 14 + c.phase) * 0.62;
+          c.leftW.rotation.z = flap;
+          c.rightW.rotation.z = -flap;
+        }
+      });
+
+      addAmbientParticles({
+        count: 105,
+        color: '#bae6fd',
+        size: 0.22,
+        radius: 11,
+        minY: 0.2,
+        maxY: 8.5,
+        velY: 0.26,
+        swirl: 0.14,
+        opacity: 0.84,
       });
       break;
     }

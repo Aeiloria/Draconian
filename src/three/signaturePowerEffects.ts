@@ -13,6 +13,18 @@ const _right = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
 const _tmpColor = new THREE.Color();
 const _boltDir = new THREE.Vector3();
+const _beamEnd = new THREE.Vector3();
+const _ninefoldColors = [
+  new THREE.Color('#ef4444'),
+  new THREE.Color('#38bdf8'),
+  new THREE.Color('#22c55e'),
+  new THREE.Color('#f59e0b'),
+  new THREE.Color('#e2e8f0'),
+  new THREE.Color('#c084fc'),
+  new THREE.Color('#f472b6'),
+  new THREE.Color('#10b981'),
+  new THREE.Color('#facc15'),
+];
 
 export class SignaturePowerSystem {
   public readonly group = new THREE.Group();
@@ -399,6 +411,15 @@ export class SignaturePowerSystem {
       case 'corrosive-tide':
         this.updateCorrosiveTide(u, fade, dragonWorldPos);
         break;
+      case 'fate-crystal-orb':
+        this.updateFateCrystalOrb(u, fade);
+        break;
+      case 'ninefold-convergence':
+        this.updateNinefoldConvergence(u, fade, dragonWorldPos);
+        break;
+      case 'disintegration-beam':
+        this.updateDisintegrationBeam(u, fade);
+        break;
     }
 
     (this.particleGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
@@ -754,6 +775,195 @@ export class SignaturePowerSystem {
       this.pPos[i3] = dragonPos.x + Math.cos(ang) * r;
       this.pPos[i3 + 1] = dragonPos.y + 0.08 + Math.sin(tLocal * Math.PI) * 1.85;
       this.pPos[i3 + 2] = dragonPos.z + Math.sin(ang) * r;
+      this.writeParticleColor(i3, Math.sin(tLocal * Math.PI) * fade, tLocal);
+    }
+  }
+
+  private updateFateCrystalOrb(u: number, fade: number) {
+    // Fyrnanth: Conjures a luminous floating ice-blue prophetic crystal ball ringed by fate constellations
+    const centerY = _targetCenter.y + 1.55;
+    const grow = Math.min(1, u / 0.22);
+    const smoothGrow = grow * grow * (3 - 2 * grow);
+
+    this.domeMesh.visible = true;
+    this.domeMesh.position.set(_targetCenter.x, centerY, _targetCenter.z);
+    this.domeMesh.scale.setScalar((0.85 + Math.sin(u * Math.PI * 3) * 0.06) * smoothGrow * fade + 0.05);
+    this.domeMesh.rotation.set(u * 0.8, u * 1.6, 0);
+    this.domeMat.opacity = fade * 0.42;
+
+    this.ring1.visible = true;
+    this.ring1.position.set(_targetCenter.x, centerY, _targetCenter.z);
+    this.ring1.rotation.set(0.55 + u * 2.2, u * 3.4, 0.2);
+    this.ring1.scale.setScalar(1.38 * smoothGrow);
+
+    this.ring2.visible = true;
+    this.ring2.position.set(_targetCenter.x, centerY, _targetCenter.z);
+    this.ring2.rotation.set(-0.65, -u * 2.8, u * 1.9);
+    this.ring2.scale.setScalar(1.75 * smoothGrow);
+    this.ringMat.opacity = fade * 0.88;
+
+    for (let i = 0; i < ORB_COUNT; i++) {
+      const o = this.orbs[i];
+      o.visible = true;
+      const ang = (i / ORB_COUNT) * Math.PI * 2 + u * 4.2;
+      const rad = 1.65 * smoothGrow;
+      o.position.set(
+        _targetCenter.x + Math.cos(ang) * rad,
+        centerY + Math.sin(ang * 2 + u * 6) * 0.42,
+        _targetCenter.z + Math.sin(ang) * rad,
+      );
+      o.rotation.set(u * 5 + i, u * 7, i);
+      o.scale.setScalar(fade * 0.85);
+    }
+
+    this.glowMat.opacity = fade * 0.85;
+    this.effectLight.position.set(_targetCenter.x, centerY, _targetCenter.z);
+    this.effectLight.intensity = fade * 12.0;
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const tLocal = (u * 1.5 + this.pSeed[i]) % 1;
+      const ang = this.pSeed[i] * Math.PI * 2 + u * 2.6;
+      const r = 0.55 + tLocal * 2.2;
+      this.pPos[i3] = _targetCenter.x + Math.cos(ang) * r;
+      this.pPos[i3 + 1] = centerY - 0.65 + tLocal * 1.9;
+      this.pPos[i3 + 2] = _targetCenter.z + Math.sin(ang) * r;
+      this.writeParticleColor(i3, Math.sin(tLocal * Math.PI) * fade, tLocal);
+    }
+  }
+
+  private updateNinefoldConvergence(u: number, fade: number, dragonPos: THREE.Vector3) {
+    // Io: Reality-bending Ninefold Disk aura pulsing across all nine hues of dragonkind
+    const easeOut = 1 - Math.pow(1 - u, 2.2);
+    const centerY = dragonPos.y + 1.6;
+    const rad = 1.1 + easeOut * 5.2;
+
+    const hueIdx = Math.floor(u * 18) % _ninefoldColors.length;
+    this.effectLight.color.copy(_ninefoldColors[hueIdx]);
+    this.domeMat.color.copy(_ninefoldColors[(hueIdx + 2) % _ninefoldColors.length]);
+    this.ringMat.color.copy(_ninefoldColors[(hueIdx + 4) % _ninefoldColors.length]);
+
+    this.domeMesh.visible = true;
+    this.domeMesh.position.set(dragonPos.x, centerY, dragonPos.z);
+    this.domeMesh.scale.setScalar(rad * 0.85);
+    this.domeMesh.rotation.y = u * 1.8;
+    this.domeMat.opacity = fade * 0.24;
+
+    this.ring1.visible = true;
+    this.ring1.position.set(dragonPos.x, centerY, dragonPos.z);
+    this.ring1.rotation.set(Math.PI * 0.42, u * 3.2, u * 1.4);
+    this.ring1.scale.setScalar(rad * 1.05);
+
+    this.ring2.visible = true;
+    this.ring2.position.set(dragonPos.x, centerY, dragonPos.z);
+    this.ring2.rotation.set(-Math.PI * 0.35, -u * 2.6, u * 2.2);
+    this.ring2.scale.setScalar(rad * 0.92);
+    this.ringMat.opacity = fade * 0.9;
+
+    for (let i = 0; i < ORB_COUNT; i++) {
+      const o = this.orbs[i];
+      o.visible = true;
+      const ang = (i / ORB_COUNT) * Math.PI * 2 + u * 5.5;
+      const r = 1.6 + easeOut * 3.1;
+      o.position.set(
+        dragonPos.x + Math.cos(ang) * r,
+        centerY + Math.sin(u * 8 + i) * 0.95,
+        dragonPos.z + Math.sin(ang) * r,
+      );
+      o.rotation.set(u * 7, u * 9, i);
+      o.scale.setScalar(fade * 1.25);
+    }
+
+    this.glowMat.color.copy(_ninefoldColors[(hueIdx + 5) % _ninefoldColors.length]);
+    this.glowMat.opacity = fade * 0.92;
+    this.effectLight.position.set(dragonPos.x, centerY + 0.6, dragonPos.z);
+    this.effectLight.intensity = fade * 14.0;
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const tLocal = (u * 1.8 + this.pSeed[i]) % 1;
+      const ang = this.pSeed[i] * Math.PI * 2 + u * 3.4;
+      const r = 1.2 + tLocal * 5.6;
+      this.pPos[i3] = dragonPos.x + Math.cos(ang) * r;
+      this.pPos[i3 + 1] = dragonPos.y + 0.25 + Math.sin(tLocal * Math.PI) * 4.1;
+      this.pPos[i3 + 2] = dragonPos.z + Math.sin(ang) * r;
+
+      const c = _ninefoldColors[i % _ninefoldColors.length];
+      const alpha = Math.sin(tLocal * Math.PI) * fade;
+      this.pCol[i3] = c.r * alpha;
+      this.pCol[i3 + 1] = c.g * alpha;
+      this.pCol[i3 + 2] = c.b * alpha;
+    }
+  }
+
+  private updateDisintegrationBeam(u: number, fade: number) {
+    // Bahamut: Devastating straight blue celestial light beam firing from mouth & disintegrating target into starlight
+    const pulse = 0.88 + Math.sin(u * 38) * 0.14;
+    const beamLen = 5.4;
+    _beamEnd.copy(this.anchorOrigin).addScaledVector(this.anchorForward, beamLen);
+
+    // Align pooled bolt segments cleanly along the straight mouth-to-target laser line
+    const segCount = this.boltSegments.length;
+    for (let i = 0; i < segCount; i++) {
+      const t0 = i / segCount;
+      const t1 = (i + 1) / segCount;
+      const sx = THREE.MathUtils.lerp(this.anchorOrigin.x, _beamEnd.x, t0);
+      const sy = THREE.MathUtils.lerp(this.anchorOrigin.y, _beamEnd.y, t0);
+      const sz = THREE.MathUtils.lerp(this.anchorOrigin.z, _beamEnd.z, t0);
+      const ex = THREE.MathUtils.lerp(this.anchorOrigin.x, _beamEnd.x, t1);
+      const ey = THREE.MathUtils.lerp(this.anchorOrigin.y, _beamEnd.y, t1);
+      const ez = THREE.MathUtils.lerp(this.anchorOrigin.z, _beamEnd.z, t1);
+
+      const seg = this.boltSegments[i];
+      seg.visible = true;
+      seg.position.set((sx + ex) * 0.5, (sy + ey) * 0.5, (sz + ez) * 0.5);
+      const dx = ex - sx;
+      const dy = ey - sy;
+      const dz = ez - sz;
+      const len = Math.hypot(dx, dy, dz);
+      const radiusScale = (2.15 + (i % 2) * 0.45) * fade * pulse;
+      seg.scale.set(radiusScale, len + 0.06, radiusScale);
+      _boltDir.set(dx, dy, dz).normalize();
+      seg.quaternion.setFromUnitVectors(_up, _boltDir);
+    }
+
+    this.boltMat.color.set('#7dd3fc');
+    this.boltMat.opacity = fade * 0.96;
+
+    // Concentric celestial shock-rings firing outward along the blue beam
+    this.ring1.visible = true;
+    this.ring1.position.lerpVectors(this.anchorOrigin, _beamEnd, (u * 2.4) % 1);
+    this.ring1.quaternion.setFromUnitVectors(_up, this.anchorForward);
+    this.ring1.scale.setScalar((0.65 + ((u * 2.4) % 1) * 1.15) * fade);
+
+    this.ring2.visible = true;
+    this.ring2.position.copy(_beamEnd);
+    this.ring2.quaternion.setFromUnitVectors(_up, this.anchorForward);
+    this.ring2.scale.setScalar((0.8 + u * 2.1) * fade);
+    this.ringMat.opacity = fade * 0.88;
+
+    // Disintegrating impact sphere crumbling at beam terminus
+    this.targetBlock.visible = u < 0.86;
+    this.targetBlock.position.copy(_beamEnd);
+    this.targetBlock.rotation.set(u * 5, u * 7, u * 3);
+    this.targetBlock.scale.setScalar(Math.max(0.02, (1 - u) * 0.95));
+
+    this.effectLight.position.copy(_beamEnd);
+    this.effectLight.intensity = fade * pulse * 15.0;
+
+    // Streaming azure disintegration sparks radiating from beam & impact point
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      const tLocal = (u * 2.6 + this.pSeed[i]) % 1;
+      const ang = this.pSeed[i] * Math.PI * 2 + u * 6.0;
+      const along = (i % 3 === 0) ? tLocal : 0.72 + tLocal * 0.28;
+      const spread = (i % 3 === 0) ? 0.38 : 0.2 + tLocal * 2.1;
+      const bx = THREE.MathUtils.lerp(this.anchorOrigin.x, _beamEnd.x, along);
+      const by = THREE.MathUtils.lerp(this.anchorOrigin.y, _beamEnd.y, along);
+      const bz = THREE.MathUtils.lerp(this.anchorOrigin.z, _beamEnd.z, along);
+      this.pPos[i3] = bx + Math.cos(ang) * spread;
+      this.pPos[i3 + 1] = by + Math.sin(ang * 1.3) * spread;
+      this.pPos[i3 + 2] = bz + Math.sin(ang) * spread;
       this.writeParticleColor(i3, Math.sin(tLocal * Math.PI) * fade, tLocal);
     }
   }

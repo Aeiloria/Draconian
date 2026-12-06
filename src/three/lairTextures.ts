@@ -161,9 +161,11 @@ export function createLairGroundTextures(
     }
 
     case 'white':
-    case 'crystal': {
+    case 'crystal':
+    case 'fyrnanth': {
       // Fractured glacial ice & frost facets
-      ctx.fillStyle = dragonId === 'crystal' ? '#637a94' : '#7390a8';
+      ctx.fillStyle =
+        dragonId === 'fyrnanth' ? '#7d9ab8' : dragonId === 'crystal' ? '#637a94' : '#7390a8';
       ctx.fillRect(0, 0, size, size);
       for (let i = 0; i < 45; i++) {
         const x = (i * 67) % size;
@@ -310,6 +312,87 @@ export function createLairGroundTextures(
           if ((row + col) % 2 === 0) {
             drawHex(eCtx, cx, cy, runeColor, 1.8);
           }
+        }
+      }
+      emissiveTex = toTexture(emCanvas, 5, 5, maxAnisotropy, true);
+      break;
+    }
+
+    case 'io': {
+      // Deep cosmic obsidian Outlands floor etched with luminous multi-hue Ninefold planar rings
+      const [emCanvas, eCtx] = makeCanvas(size);
+      ctx.fillStyle = '#0e1120';
+      ctx.fillRect(0, 0, size, size);
+      eCtx.fillStyle = '#000000';
+      eCtx.fillRect(0, 0, size, size);
+
+      const nineHues = ['#ef4444', '#f59e0b', '#facc15', '#34d399', '#38bdf8', '#6366f1', '#a855f7'];
+      for (let r = 24; r <= 120; r += 24) {
+        const hue = nineHues[(r / 24) % nineHues.length];
+        ctx.strokeStyle = 'rgba(210, 225, 255, 0.14)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        eCtx.strokeStyle = hue;
+        eCtx.lineWidth = 2.0;
+        eCtx.beginPath();
+        eCtx.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+        eCtx.stroke();
+      }
+      // Radial star spokes
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        eCtx.strokeStyle = nineHues[i % nineHues.length];
+        eCtx.lineWidth = 1.2;
+        eCtx.beginPath();
+        eCtx.moveTo(size / 2 + Math.cos(a) * 24, size / 2 + Math.sin(a) * 24);
+        eCtx.lineTo(size / 2 + Math.cos(a) * 124, size / 2 + Math.sin(a) * 124);
+        eCtx.stroke();
+      }
+      emissiveTex = toTexture(emCanvas, 4, 4, maxAnisotropy, true);
+      break;
+    }
+
+    case 'bahamut': {
+      // Gleaming Mount Celestia mithral temple flagstones inlaid with radiant celestial platinum filigree
+      const [emCanvas, eCtx] = makeCanvas(size);
+      ctx.fillStyle = '#9aaec4';
+      ctx.fillRect(0, 0, size, size);
+      eCtx.fillStyle = '#000000';
+      eCtx.fillRect(0, 0, size, size);
+
+      const step = 64;
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.55)';
+      ctx.lineWidth = 2.2;
+      for (let x = 0; x <= size; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, size);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= size; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(size, y);
+        ctx.stroke();
+      }
+      // Subtle sapphire & gold gemstone inlays at tile centers
+      const gemPalette = ['#38bdf8', '#fde047', '#a5f3fc', '#f472b6'];
+      for (let gx = 0; gx < 4; gx++) {
+        for (let gy = 0; gy < 4; gy++) {
+          const cx = gx * step + step / 2;
+          const cy = gy * step + step / 2;
+          const col = gemPalette[(gx + gy) % gemPalette.length];
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+          ctx.fill();
+          eCtx.fillStyle = col;
+          eCtx.beginPath();
+          eCtx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+          eCtx.fill();
         }
       }
       emissiveTex = toTexture(emCanvas, 5, 5, maxAnisotropy, true);

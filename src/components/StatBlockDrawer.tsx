@@ -3,6 +3,7 @@ import {
   Check,
   Dices,
   Flame,
+  Play,
   RotateCcw,
   X,
   Zap,
@@ -12,6 +13,7 @@ import {
   getDragonCompendium,
   type EncounterChoice,
 } from '../data/dragonCompendium';
+import type { DragonFieldInteraction, DragonMood } from '../data/dragonInteractions';
 import {
   formatMod,
   getAbilityModifier,
@@ -19,17 +21,23 @@ import {
   type DragonSpec,
 } from '../data/dragons';
 import { rollD20, rollFormula, type DiceRollResult } from '../utils/dice';
+import { WorkspaceTab } from './WorkspaceTab';
+
+export type SheetTab = 'combat' | 'lair' | 'guide' | 'encounter' | 'workspace';
 
 interface StatBlockDrawerProps {
   dragon: DragonSpec;
+  currentMood: DragonMood;
   open: boolean;
   onClose: () => void;
   onTriggerBreath: () => void;
   onTriggerSignaturePower: () => void;
   onStageReaction: (reaction: 'power' | 'breath' | 'rest' | 'none') => void;
+  fieldInteractions: DragonFieldInteraction[];
+  activeInteractionId: string | null;
+  onTriggerFieldInteraction: (interaction: DragonFieldInteraction) => void;
+  requestedTab: { tab: SheetTab; seq: number } | null;
 }
-
-type SheetTab = 'combat' | 'lair' | 'guide' | 'encounter';
 
 interface EncounterResolution {
   choiceId: string;
@@ -53,15 +61,21 @@ const DRAWER_TABS: { id: SheetTab; label: string }[] = [
   { id: 'lair', label: 'Lair' },
   { id: 'guide', label: 'Field Guide' },
   { id: 'encounter', label: 'Encounter' },
+  { id: 'workspace', label: 'Workspace' },
 ];
 
 export function StatBlockDrawer({
   dragon,
+  currentMood,
   open,
   onClose,
   onTriggerBreath,
   onTriggerSignaturePower,
   onStageReaction,
+  fieldInteractions,
+  activeInteractionId,
+  onTriggerFieldInteraction,
+  requestedTab,
 }: StatBlockDrawerProps) {
   const [tab, setTab] = useState<SheetTab>('combat');
   const [lastRoll, setLastRoll] = useState<DiceRollResult | null>(null);
@@ -70,11 +84,20 @@ export function StatBlockDrawer({
   const compendium = getDragonCompendium(dragon.id);
   const breathAction = dragon.actions.find((a) => a.isBreathWeapon);
   const hasActionSignaturePower = dragon.actions.some((a) => a.isSignaturePower);
+  const doInteractions = fieldInteractions.filter((item) => item.kind === 'do');
+  const dontInteractions = fieldInteractions.filter((item) => item.kind === 'dont');
 
   // Reset encounter choice state whenever the user switches dragons
   useEffect(() => {
     setEncounterResult(null);
   }, [dragon.id]);
+
+  // Honor external tab jump requests (e.g. "Field Guide" button in Reaction Caption)
+  useEffect(() => {
+    if (requestedTab) {
+      setTab(requestedTab.tab);
+    }
+  }, [requestedTab]);
 
   const handleRollAbility = (label: string, score: number) => {
     setLastRoll(rollD20(`${dragon.shortName} ${label} Check`, getAbilityModifier(score)));
@@ -150,11 +173,13 @@ export function StatBlockDrawer({
   };
 
   const familyLabel =
-    dragon.family === 'chromatic'
-      ? 'Chromatic Dragon'
-      : dragon.family === 'metallic'
-        ? 'Metallic Dragon'
-        : 'Gem Dragon';
+    dragon.family === 'legendary'
+      ? dragon.epicTitle || 'Legendary Dragon'
+      : dragon.family === 'chromatic'
+        ? 'Chromatic Dragon'
+        : dragon.family === 'metallic'
+          ? 'Metallic Dragon'
+          : 'Gem Dragon';
 
   return (
     <aside
@@ -511,6 +536,12 @@ export function StatBlockDrawer({
                 Habitat: {dragon.habitat} · Primary Element: {dragon.element}
               </p>
               <p className="text-[14px] leading-relaxed text-[#dfd9ce]">{dragon.lore}</p>
+              {dragon.sizeScale && (
+                <p className="pt-1 text-[13px] leading-relaxed text-[#c9c3b8]">
+                  <strong className="font-semibold text-[#e2b66c]">Scale &amp; Stature.</strong>{' '}
+                  {dragon.sizeScale}
+                </p>
+              )}
             </section>
 
             <section className="space-y-2.5">
@@ -599,35 +630,91 @@ export function StatBlockDrawer({
               </div>
             </section>
 
-            {/* Adventurer's Survival Guide: Do This / Don't Do This */}
+            {/* Adventurer's Survival Guide: Interactive Do This / Don't Do This */}
             <section className="space-y-4">
               <div className="p-4 rounded-lg bg-[#161922] border border-white/10 space-y-3">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-[#6ee7b7] pb-2 border-b border-white/8">
-                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Do This</span>
-                </h3>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/8">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-[#6ee7b7]">
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Do This</span>
+                  </h3>
+                  <span className="text-[11px] text-[#8d8980]">Click to test live in 3D</span>
+                </div>
                 <div className="space-y-3">
-                  {compendium.fieldGuide.doThis.map((tip) => (
-                    <p key={tip.title} className="text-[13.5px] leading-relaxed text-[#d9d4ca]">
-                      <strong className="font-semibold text-[#f4efe4]">{tip.title}</strong>{' '}
-                      {tip.detail}
-                    </p>
-                  ))}
+                  {doInteractions.map((item) => {
+                    const isActive = activeInteractionId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`p-3 rounded-lg border transition-colors space-y-2 ${
+                          isActive
+                            ? 'bg-[#162721] border-[#6ee7b7]/55'
+                            : 'bg-[#12151d] border-white/8'
+                        }`}
+                      >
+                        <p className="text-[13.5px] leading-relaxed text-[#d9d4ca]">
+                          <strong className="font-semibold text-[#f4efe4]">{item.title}</strong>{' '}
+                          {item.detail}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className="text-[11px] text-[#9b978f]">
+                            Reaction mood: <span className="text-[#6ee7b7]">{item.mood}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onTriggerFieldInteraction(item)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#e7f7ef] bg-[#193027] hover:bg-[#203d32] border border-[#6ee7b7]/35 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d4a559]"
+                          >
+                            <Play className="w-3 h-3 text-[#6ee7b7]" aria-hidden="true" />
+                            <span>Try on Stage ({item.shortcut})</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="p-4 rounded-lg bg-[#161922] border border-white/10 space-y-3">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-[#fca5a5] pb-2 border-b border-white/8">
-                  <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Don’t Do This</span>
-                </h3>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/8">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-[#fca5a5]">
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Don’t Do This</span>
+                  </h3>
+                  <span className="text-[11px] text-[#8d8980]">Click to test live in 3D</span>
+                </div>
                 <div className="space-y-3">
-                  {compendium.fieldGuide.dontDoThis.map((tip) => (
-                    <p key={tip.title} className="text-[13.5px] leading-relaxed text-[#d9d4ca]">
-                      <strong className="font-semibold text-[#f4efe4]">{tip.title}</strong>{' '}
-                      {tip.detail}
-                    </p>
-                  ))}
+                  {dontInteractions.map((item) => {
+                    const isActive = activeInteractionId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`p-3 rounded-lg border transition-colors space-y-2 ${
+                          isActive
+                            ? 'bg-[#2a171c] border-[#f87171]/55'
+                            : 'bg-[#12151d] border-white/8'
+                        }`}
+                      >
+                        <p className="text-[13.5px] leading-relaxed text-[#d9d4ca]">
+                          <strong className="font-semibold text-[#f4efe4]">{item.title}</strong>{' '}
+                          {item.detail}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <span className="text-[11px] text-[#9b978f]">
+                            Reaction mood: <span className="text-[#fca5a5]">{item.mood}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onTriggerFieldInteraction(item)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#fdecec] bg-[#321a20] hover:bg-[#412028] border border-[#f87171]/35 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d4a559]"
+                          >
+                            <Play className="w-3 h-3 text-[#fca5a5]" aria-hidden="true" />
+                            <span>Try on Stage ({item.shortcut})</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </section>
@@ -730,6 +817,8 @@ export function StatBlockDrawer({
             )}
           </div>
         )}
+
+        {tab === 'workspace' && <WorkspaceTab dragon={dragon} currentMood={currentMood} />}
       </div>
 
       {/* Interactive Dice Roll Tray (only shown once user clicks a roll) */}
